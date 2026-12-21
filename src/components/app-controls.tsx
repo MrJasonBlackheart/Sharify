@@ -4,9 +4,11 @@ import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-n
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Layout, Palette } from '@/constants/community-theme';
-import { useIsWideScreen } from '@/hooks/use-is-wide-screen';
+import { navTitles } from '@/constants/navigation';
+import { useAppSheets } from '@/components/app-sheets';
+import { useCommunity } from '@/state/community-context';
 
-const icons = {
+export const icons = {
   bell: { ios: 'bell', android: 'notifications_none', web: 'notifications' },
   profile: { ios: 'person.crop.circle', android: 'account_circle', web: 'account_circle' },
   plus: { ios: 'plus', android: 'add', web: 'add' },
@@ -19,31 +21,22 @@ const icons = {
   send: { ios: 'paperplane', android: 'send', web: 'send' },
   settings: { ios: 'gearshape', android: 'settings', web: 'settings' },
 } as const;
-type IconKey = keyof typeof icons;
+export type IconKey = keyof typeof icons;
 
-interface AppHeaderProps {
-  title: string;
-  unreadCount: number;
-  onNotifications: () => void;
-  onProfile: () => void;
-  onSettings: () => void;
-}
-
-export function AppHeader({ title, unreadCount, onNotifications, onProfile, onSettings }: AppHeaderProps) {
-  const isWide = useIsWideScreen();
-  const hasSidebar = Platform.OS === 'web' && isWide;
+export function AppHeader({ title }: { title: string }) {
+  const { notifications } = useCommunity();
+  const { openNotifications, openProfile, openSettings } = useAppSheets();
+  // On web these live in the nav bar; native tabs cannot host extra buttons.
+  const showActions = Platform.OS !== 'web';
 
   return (
     <View style={styles.header}>
-      <View style={[styles.brandLine, hasSidebar && styles.brandLineWide]}>
-        <Text style={styles.brandName}>SHARIFY</Text>
-      </View>
-      <View style={[styles.titleRow, hasSidebar && styles.titleRowWide]}>
+      <View style={styles.titleRow}>
         <Text style={styles.pageTitle}>{title}</Text>
-        {!hasSidebar && <View style={styles.headerActions}>
-          <IconButton label="Notifications" icon="bell" onPress={onNotifications} badge={unreadCount} borderless />
-          <IconButton label="Edit account" icon="profile" onPress={onProfile} borderless />
-          <IconButton label="Settings" icon="settings" onPress={onSettings} borderless />
+        {showActions && <View style={styles.headerActions}>
+          <IconButton label={navTitles.notifications} icon="bell" onPress={openNotifications} badge={notifications.filter((item) => !item.read).length} borderless />
+          <IconButton label={navTitles.profile} icon="profile" onPress={openProfile} borderless />
+          <IconButton label={navTitles.settings} icon="settings" onPress={openSettings} borderless />
         </View>}
       </View>
     </View>
@@ -91,8 +84,9 @@ export function Tag({ children, color = 'green' }: { children: string; color?: '
 }
 
 export function StatusLabel({ status }: { status: 'available' | 'pending' | 'completed' | 'expired' }) {
-  const tone = status === 'pending' ? styles.statusPending : status === 'completed' || status === 'expired' ? styles.statusCompleted : styles.statusAvailable;
-  const label = status === 'available' ? 'Available' : status === 'pending' ? 'In progress' : status === 'expired' ? 'Expired' : 'Completed';
+  if (status === 'available') return null;
+  const tone = status === 'pending' ? styles.statusPending : styles.statusCompleted;
+  const label = status === 'pending' ? 'In progress' : status === 'expired' ? 'Expired' : 'Completed';
   return <View style={[styles.status, tone]}><Text style={styles.statusText}>{label}</Text></View>;
 }
 
@@ -122,11 +116,7 @@ const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: Palette.canvas },
   screenContent: { width: '100%', maxWidth: Layout.contentWidth, alignSelf: 'center', paddingHorizontal: Layout.pageGutter, paddingTop: 14, paddingBottom: 46 },
   header: { paddingBottom: 24 },
-  brandLine: { minHeight: 22, justifyContent: 'center', marginBottom: 6 },
-  brandLineWide: { marginTop: 23.5 },
-  brandName: { color: Palette.ink, fontSize: 10, fontWeight: '800', letterSpacing: 1.6 },
   titleRow: { minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  titleRowWide: { marginTop: 14 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 0 },
   iconButton: { width: 38, height: 38, borderRadius: 19, backgroundColor: Palette.paper, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: Palette.line, position: 'relative' },
   badge: { position: 'absolute', top: -3, right: -3, minWidth: 16, height: 16, borderRadius: 8, paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center', backgroundColor: Palette.coral, borderWidth: 1, borderColor: Palette.canvas },
@@ -149,7 +139,6 @@ const styles = StyleSheet.create({
   tagBlue: { backgroundColor: Palette.blueSoft },
   tagText: { color: Palette.ink, fontSize: 11, fontWeight: '700' },
   status: { alignSelf: 'flex-start', borderRadius: 4, paddingHorizontal: 8, paddingVertical: 4 },
-  statusAvailable: { backgroundColor: Palette.greenSoft },
   statusPending: { backgroundColor: Palette.amberSoft },
   statusCompleted: { backgroundColor: '#e9e9e3' },
   statusText: { color: Palette.ink, fontSize: 10, fontWeight: '800', letterSpacing: 0.2 },

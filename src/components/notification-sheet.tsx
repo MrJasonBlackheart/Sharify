@@ -2,6 +2,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 
 import { ActionButton, SectionTitle } from '@/components/app-controls';
 import { Palette } from '@/constants/community-theme';
+import { navTitles } from '@/constants/navigation';
 import { useCommunity } from '@/state/community-context';
 
 export function NotificationSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
@@ -11,7 +12,7 @@ export function NotificationSheet({ visible, onClose }: { visible: boolean; onCl
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <View style={styles.root}>
         <View style={styles.header}>
-          <View><Text style={styles.eyebrow}>PRIVATE TO YOU</Text><Text style={styles.title}>Notifications</Text></View>
+          <View><Text style={styles.eyebrow}>PRIVATE TO YOU</Text><Text style={styles.title}>{navTitles.notifications}</Text></View>
           <View style={styles.headerActions}>
             <Pressable onPress={markNotificationsRead} accessibilityRole="button" style={styles.markRead}><Text style={styles.markReadText}>Mark read</Text></Pressable>
             <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close notifications" style={styles.close}><Text style={styles.closeText}>x</Text></Pressable>
@@ -33,7 +34,7 @@ export function NotificationSheet({ visible, onClose }: { visible: boolean; onCl
             );
           })}
           {!notifications.length && <Text style={styles.empty}>You are all caught up.</Text>}
-          <Text style={styles.footnote}>In-app notifications are always enabled. Optional email and push settings are in Account & privacy.</Text>
+          <Text style={styles.footnote}>In-app notifications are always enabled. Optional email and push settings are in {navTitles.settings}.</Text>
         </ScrollView>
       </View>
     </Modal>

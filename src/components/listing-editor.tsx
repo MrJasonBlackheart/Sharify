@@ -21,12 +21,13 @@ const expiryOptions = [
   { label: 'No expiry', value: undefined },
 ];
 
-export function ListingEditor({ visible, onClose, editing, initialKind, onSave }: {
+export function ListingEditor({ visible, onClose, editing, initialKind, onSave, onDelete }: {
   visible: boolean;
   onClose: () => void;
   editing?: Listing;
   initialKind?: ListingKind;
   onSave: (draft: NewListing, id?: string) => void;
+  onDelete?: (id: string) => void;
 }) {
   const { groups, selectedGroupId, availableTags } = useCommunity();
   const [kind, setKind] = useState<ListingKind>(editing?.kind ?? initialKind ?? 'offer');
@@ -36,7 +37,8 @@ export function ListingEditor({ visible, onClose, editing, initialKind, onSave }
   const [tags, setTags] = useState<string[]>(editing?.tags ?? []);
   const [groupIds, setGroupIds] = useState<string[]>(editing?.groupIds ?? (selectedGroupId === 'all' ? [groups[0]?.id].filter(Boolean) : [selectedGroupId]));
   const [expiry, setExpiry] = useState<string | undefined>(editing ? editing.expires : 'In 3 days');
-  const [quantity, setQuantity] = useState(editing?.quantity ?? 1);
+  const quantity = editing?.quantity ?? 1;
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [returnBy, setReturnBy] = useState(editing?.returnBy ?? '');
   const [useBy, setUseBy] = useState(editing?.useBy ?? '');
   const [allergens, setAllergens] = useState(editing?.allergens ?? '');
@@ -123,7 +125,7 @@ export function ListingEditor({ visible, onClose, editing, initialKind, onSave }
           <View style={styles.segmentRow}>
             {(['offer', 'wish'] as const).map((value) => (
               <Pressable key={value} onPress={() => setKind(value)} style={[styles.segment, kind === value && styles.segmentSelected]}>
-                <Text style={[styles.segmentText, kind === value && styles.segmentTextSelected]}>{value === 'offer' ? 'I can share' : 'I am looking for'}</Text>
+                <Text style={[styles.segmentText, kind === value && styles.segmentTextSelected]}>{value === 'offer' ? 'Offer' : 'Request'}</Text>
               </Pressable>
             ))}
           </View>
@@ -165,7 +167,7 @@ export function ListingEditor({ visible, onClose, editing, initialKind, onSave }
 
           <View style={styles.fieldLine}>
             <Text style={styles.fieldLabel}>Tags <Text style={styles.required}>*</Text></Text>
-            <Text style={styles.fieldHint}>Choose the closest matches. Only matching tags connect wishes and offers.</Text>
+            <Text style={styles.fieldHint}>Choose the closest matches. Only matching tags connect requests and offers.</Text>
           </View>
           {!!tags.length && <View style={[styles.choiceWrap, styles.selectedTags]}>{tags.map((tag) => <Pressable key={tag} onPress={() => toggleItem(tags, setTags, tag)} style={styles.tagRemove}><Tag color="green">{tag}</Tag><Text style={styles.tagRemoveText}>x</Text></Pressable>)}</View>}
           <TextInput value={tagQuery} onChangeText={setTagQuery} onSubmitEditing={canCreateCustomTag ? addCustomTag : undefined} placeholder="Search or add an exact tag" placeholderTextColor={Palette.muted} style={styles.input} maxLength={28} returnKeyType="done" />
@@ -174,13 +176,6 @@ export function ListingEditor({ visible, onClose, editing, initialKind, onSave }
           {canCreateCustomTag && <Pressable onPress={addCustomTag} style={styles.customTagButton}><Text style={styles.customTagText}>Create group tag: “{normalizedQuery}”</Text></Pressable>}
 
           {kind === 'offer' && <>
-            <Text style={styles.fieldLabel}>How many people can this serve?</Text>
-            <View style={styles.quantityRow}>
-              <Text style={styles.quantityNote}>Set a number for portions or recipients.</Text>
-              <Pressable accessibilityLabel="Decrease quantity" onPress={() => setQuantity(Math.max(1, quantity - 1))} style={styles.stepper}><Text style={styles.stepperText}>−</Text></Pressable>
-              <Text style={styles.quantityValue}>{quantity}</Text>
-              <Pressable accessibilityLabel="Increase quantity" onPress={() => setQuantity(Math.min(99, quantity + 1))} style={styles.stepper}><Text style={styles.stepperText}>+</Text></Pressable>
-            </View>
             {offerType === 'lend' && <>
               <Text style={styles.fieldLabel}>Suggested return date</Text>
               <TextInput value={returnBy} onChangeText={setReturnBy} placeholder="For example, next Saturday" placeholderTextColor={Palette.muted} style={styles.input} maxLength={50} />
@@ -207,6 +202,10 @@ export function ListingEditor({ visible, onClose, editing, initialKind, onSave }
           {!!photoError && <Text style={styles.photoError}>{photoError}</Text>}
           <Text style={styles.privacyNote}>No money, sales, or sexual content. Listing details are not uploaded or persisted in this preview; selected photos may remain temporarily in the device or browser cache.</Text>
           <View style={styles.formActions}>
+            {editing && onDelete && (confirmDelete
+              ? <ActionButton label="Confirm delete" icon="delete" tone="accent" onPress={() => onDelete(editing.id)} />
+              : <ActionButton label="Delete listing" icon="delete" tone="light" onPress={() => setConfirmDelete(true)} />)}
+            <View style={styles.actionSpacer} />
             <ActionButton label="Cancel" onPress={onClose} tone="light" />
             <ActionButton label={editing ? 'Save changes' : 'Publish listing'} onPress={save} icon="check" disabled={!title.trim() || !groupIds.length || !tags.length} />
           </View>
@@ -257,11 +256,6 @@ const styles = StyleSheet.create({
   tagHint: { color: Palette.muted, fontSize: 11 },
   customTagButton: { alignSelf: 'flex-start', borderWidth: 1, borderColor: Palette.green, borderRadius: 5, paddingHorizontal: 10, paddingVertical: 8, backgroundColor: Palette.greenSoft },
   customTagText: { color: Palette.green, fontWeight: '800', fontSize: 11 },
-  quantityRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  quantityNote: { flex: 1, color: Palette.muted, fontSize: 11 },
-  stepper: { width: 34, height: 34, borderRadius: 6, backgroundColor: Palette.paper, borderColor: Palette.line, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  stepperText: { color: Palette.ink, fontSize: 20, fontWeight: '500' },
-  quantityValue: { color: Palette.ink, fontWeight: '800', minWidth: 20, textAlign: 'center' },
   expiryChip: { borderWidth: 1, borderColor: Palette.line, borderRadius: 5, paddingHorizontal: 11, paddingVertical: 8, backgroundColor: Palette.paper },
   expirySelected: { backgroundColor: Palette.amberSoft, borderColor: Palette.amber },
   expiryText: { color: Palette.muted, fontSize: 12, fontWeight: '700' },
@@ -275,5 +269,6 @@ const styles = StyleSheet.create({
   removePhotoText: { color: Palette.coral, fontWeight: '700', fontSize: 12 },
   photoError: { color: Palette.coral, fontSize: 12 },
   privacyNote: { color: Palette.muted, fontSize: 11, lineHeight: 16, padding: 11, backgroundColor: Palette.greenSoft, borderRadius: 5, marginTop: 5 },
-  formActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 9, marginTop: 9 },
+  formActions: { flexDirection: 'row', alignItems: 'center', gap: 9, marginTop: 9 },
+  actionSpacer: { flex: 1 },
 });
