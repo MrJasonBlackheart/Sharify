@@ -4,112 +4,114 @@ import {
   TabTrigger,
   TabSlot,
   TabTriggerSlotProps,
-  TabListProps,
 } from 'expo-router/ui';
 import { SymbolView } from 'expo-symbols';
-import { Pressable, useColorScheme, View, StyleSheet } from 'react-native';
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Colors, MaxContentWidth, Spacing } from '@/constants/theme';
+import { AccountSheet } from '@/components/account-sheet';
+import { IconButton } from '@/components/app-controls';
+import { NotificationSheet } from '@/components/notification-sheet';
+import { Palette } from '@/constants/community-theme';
+import { useIsWideScreen } from '@/hooks/use-is-wide-screen';
+import { useCommunity } from '@/state/community-context';
 
-import { ExternalLink } from './external-link';
-import { ThemedText } from './themed-text';
-import { ThemedView } from './themed-view';
+const tabIcons = {
+  listings: { ios: 'square.grid.2x2', android: 'dashboard', web: 'dashboard' },
+  activity: { ios: 'person.2', android: 'groups', web: 'groups' },
+  conversations: { ios: 'bubble.left.and.bubble.right', android: 'chat', web: 'chat' },
+} as const;
+type TabName = keyof typeof tabIcons;
 
 export default function AppTabs() {
+  const wide = useIsWideScreen();
+  const { notifications } = useCommunity();
+  const [notificationsVisible, setNotificationsVisible] = useState(false);
+  const [accountVisible, setAccountVisible] = useState(false);
+  const [settingsVisible, setSettingsVisible] = useState(false);
+
   return (
-    <Tabs>
-      <TabSlot style={{ height: '100%' }} />
-      <TabList asChild>
-        <CustomTabList>
-          <TabTrigger name="home" href="/" asChild>
-            <TabButton>Home</TabButton>
-          </TabTrigger>
-          <TabTrigger name="explore" href="/explore" asChild>
-            <TabButton>Explore</TabButton>
-          </TabTrigger>
-        </CustomTabList>
-      </TabList>
-    </Tabs>
+    <>
+      <Tabs>
+        <TabSlot style={StyleSheet.flatten([styles.slot, wide ? styles.slotWide : styles.slotCompact])} />
+        <TabList asChild>
+          <View style={StyleSheet.flatten([styles.nav, wide ? styles.navWide : styles.navCompact])}>
+            <TabTrigger name="listings" href="/" asChild>
+              <TabButton icon="listings" wide={wide}>Listings</TabButton>
+            </TabTrigger>
+            <TabTrigger name="activity" href="/explore" asChild>
+              <TabButton icon="activity" wide={wide}>Groups</TabButton>
+            </TabTrigger>
+            <TabTrigger name="conversations" href="/conversations" asChild>
+              <TabButton icon="conversations" wide={wide}>Conversations</TabButton>
+            </TabTrigger>
+            {wide && <View style={styles.sidebarActions}>
+              <IconButton label="Notifications" icon="bell" badge={notifications.filter((notification) => !notification.read).length} onPress={() => setNotificationsVisible(true)} />
+              <IconButton label="Edit account" icon="profile" onPress={() => setAccountVisible(true)} />
+              <IconButton label="Settings" icon="settings" onPress={() => setSettingsVisible(true)} />
+            </View>}
+          </View>
+        </TabList>
+      </Tabs>
+      <NotificationSheet visible={notificationsVisible} onClose={() => setNotificationsVisible(false)} />
+      <AccountSheet visible={accountVisible} onClose={() => setAccountVisible(false)} />
+      <AccountSheet visible={settingsVisible} onClose={() => setSettingsVisible(false)} view="settings" />
+    </>
   );
 }
 
-export function TabButton({ children, isFocused, ...props }: TabTriggerSlotProps) {
+export function TabButton({ children, isFocused, icon, wide = false, ...props }: TabTriggerSlotProps & { icon: TabName; wide?: boolean }) {
+  const { ref, ...pressableProps } = props;
+
   return (
-    <Pressable {...props} style={({ pressed }) => pressed && styles.pressed}>
-      <ThemedView
-        type={isFocused ? 'backgroundSelected' : 'backgroundElement'}
-        style={styles.tabButtonView}>
-        <ThemedText type="small" themeColor={isFocused ? 'text' : 'textSecondary'}>
-          {children}
-        </ThemedText>
-      </ThemedView>
+    <Pressable {...pressableProps} accessibilityRole="tab" accessibilityState={{ selected: isFocused }} style={({ pressed }) => StyleSheet.flatten([styles.tabButton, wide && styles.tabButtonWide, isFocused && styles.tabButtonSelected, pressed && styles.pressed])}>
+      <SymbolView name={tabIcons[icon]} size={18} tintColor={isFocused ? Palette.green : Palette.muted} />
+      <Text style={[styles.tabText, isFocused && styles.tabTextSelected]}>{children}</Text>
     </Pressable>
   );
 }
 
-export function CustomTabList(props: TabListProps) {
-  const scheme = useColorScheme();
-  const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
-
-  return (
-    <View {...props} style={styles.tabListContainer}>
-      <ThemedView type="backgroundElement" style={styles.innerContainer}>
-        <ThemedText type="smallBold" style={styles.brandText}>
-          Expo Starter
-        </ThemedText>
-
-        {props.children}
-
-        <ExternalLink href="https://docs.expo.dev" asChild>
-          <Pressable style={styles.externalPressable}>
-            <ThemedText type="link">Docs</ThemedText>
-            <SymbolView
-              tintColor={colors.text}
-              name={{ ios: 'arrow.up.right.square', web: 'link' }}
-              size={12}
-            />
-          </Pressable>
-        </ExternalLink>
-      </ThemedView>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  tabListContainer: {
+  slot: { height: '100%' },
+  slotWide: { paddingLeft: 220 },
+  slotCompact: { paddingBottom: 78 },
+  nav: {
     position: 'absolute',
-    width: '100%',
-    padding: Spacing.three,
-    justifyContent: 'center',
-    alignItems: 'center',
+    backgroundColor: Palette.paper,
+    borderColor: Palette.line,
+  },
+  navWide: {
+    top: 0,
+    bottom: 0,
+    left: 0,
+    width: 220,
+    borderRightWidth: 1,
+    flexDirection: 'column',
+    justifyContent: 'flex-start',
+    alignItems: 'stretch',
+    paddingTop: 26,
+    paddingBottom: 168,
+    paddingHorizontal: 15,
+    gap: 7,
+  },
+  navCompact: {
+    bottom: 12,
+    left: 12,
+    right: 12,
+    minHeight: 62,
+    borderWidth: 1,
+    borderRadius: 9,
     flexDirection: 'row',
-  },
-  innerContainer: {
-    paddingVertical: Spacing.two,
-    paddingHorizontal: Spacing.five,
-    borderRadius: Spacing.five,
-    flexDirection: 'row',
     alignItems: 'center',
-    flexGrow: 1,
-    gap: Spacing.two,
-    maxWidth: MaxContentWidth,
+    justifyContent: 'space-around',
+    paddingHorizontal: 4,
+    paddingVertical: 5,
   },
-  brandText: {
-    marginRight: 'auto',
-  },
-  pressed: {
-    opacity: 0.7,
-  },
-  tabButtonView: {
-    paddingVertical: Spacing.one,
-    paddingHorizontal: Spacing.three,
-    borderRadius: Spacing.three,
-  },
-  externalPressable: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: Spacing.one,
-    marginLeft: Spacing.three,
-  },
+  tabButton: { minHeight: 45, borderRadius: 6, paddingHorizontal: 11, flexDirection: 'row', alignItems: 'center', gap: 11 },
+  tabButtonWide: { width: '100%', justifyContent: 'flex-start' },
+  tabButtonSelected: { backgroundColor: Palette.greenSoft },
+  sidebarActions: { position: 'absolute', bottom: 24, left: 0, right: 0, flexDirection: 'column', alignItems: 'center', gap: 12 },
+  tabText: { color: Palette.muted, fontSize: 12, fontWeight: '700' },
+  tabTextSelected: { color: Palette.green, fontWeight: '800' },
+  pressed: { opacity: 0.72 },
 });

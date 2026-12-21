@@ -1,0 +1,432 @@
+import { createContext, useContext, useEffect, useState, type PropsWithChildren } from 'react';
+
+export type ListingKind = 'offer' | 'wish';
+export type ListingStatus = 'available' | 'pending' | 'completed' | 'expired';
+export type OfferType = 'give' | 'lend' | 'swap' | 'service';
+
+export interface Group {
+  id: string;
+  name: string;
+  members: number;
+  color: string;
+  canInvite: boolean;
+  isCreator: boolean;
+}
+
+export interface Listing {
+  id: string;
+  kind: ListingKind;
+  owner: string;
+  isMine: boolean;
+  title: string;
+  description: string;
+  offerType?: OfferType;
+  tags: string[];
+  groupIds: string[];
+  status: ListingStatus;
+  expires?: string;
+  expiresAt?: number;
+  quantity: number;
+  acceptedCount?: number;
+  responses: number;
+  responders?: string[];
+  openToOffers?: boolean;
+  tradeFor?: string;
+  returnBy?: string;
+  useBy?: string;
+  allergens?: string;
+  photoUri?: string;
+}
+
+export interface AppNotification {
+  id: string;
+  text: string;
+  time: string;
+  read: boolean;
+  requestId?: string;
+}
+
+export interface ChatMessage {
+  id: string;
+  text: string;
+  mine: boolean;
+  time: string;
+}
+
+export interface Conversation {
+  id: string;
+  person: string;
+  group: string;
+  subject: string;
+  unread: number;
+  blocked: boolean;
+  messages: ChatMessage[];
+}
+
+export interface ConnectionRequest {
+  id: string;
+  title: string;
+  owner: string;
+  requester: string;
+  direction: 'incoming' | 'outgoing';
+  offerId?: string;
+  offerTitle?: string;
+}
+
+export interface NewListing {
+  kind: ListingKind;
+  title: string;
+  description: string;
+  offerType?: OfferType;
+  tags: string[];
+  groupIds: string[];
+  expires?: string;
+  expiresAt?: number;
+  quantity: number;
+  acceptedCount?: number;
+  openToOffers?: boolean;
+  tradeFor?: string;
+  returnBy?: string;
+  useBy?: string;
+  allergens?: string;
+  photoUri?: string;
+}
+
+export function getListingStatus(listing: Listing, now: number): ListingStatus {
+  if (listing.status !== 'completed' && listing.expiresAt && now >= listing.expiresAt) return 'expired';
+  return listing.status;
+}
+
+interface CommunityContextValue {
+  groups: Group[];
+  listings: Listing[];
+  notifications: AppNotification[];
+  conversations: Conversation[];
+  connectionRequests: ConnectionRequest[];
+  responsePositions: Record<string, number>;
+  now: number;
+  selectedGroupId: string;
+  displayName: string;
+  emailNotifications: boolean;
+  pushNotifications: boolean;
+  availableTags: (groupIds: string[]) => string[];
+  setSelectedGroupId: (id: string) => void;
+  addListing: (listing: NewListing) => void;
+  updateListing: (id: string, listing: NewListing) => void;
+  respondToListing: (id: string) => number;
+  acceptNextResponse: (id: string) => void;
+  completeListing: (id: string) => void;
+  reactivateListing: (id: string) => void;
+  deleteListing: (id: string) => void;
+  sendConnectionRequest: (wishId: string, offerId?: string) => void;
+  acceptConnectionRequest: (requestId: string) => void;
+  startConversation: (person: string, group: string) => string;
+  markNotificationsRead: () => void;
+  createGroup: (name: string, canInvite: boolean) => void;
+  joinByInviteCode: (code: string) => boolean;
+  setGroupInviteMode: (id: string, canInvite: boolean) => void;
+  updateProfile: (name: string) => void;
+  updateNotificationPreferences: (email: boolean, push: boolean) => void;
+  sendMessage: (conversationId: string, text: string) => void;
+  blockConversation: (conversationId: string) => void;
+}
+
+const initialGroups: Group[] = [
+  { id: 'maple', name: 'Maple Street', members: 42, color: '#477c66', canInvite: true, isCreator: false },
+  { id: 'tools', name: 'Tool Share', members: 18, color: '#c27b3d', canInvite: false, isCreator: true },
+  { id: 'pantry', name: 'Pantry Circle', members: 31, color: '#b76453', canInvite: true, isCreator: false },
+];
+
+const initialListings: Listing[] = [
+  {
+    id: 'offer-tomatoes', kind: 'offer', owner: 'Mara', isMine: false,
+    title: 'Garden tomatoes, ready today', description: 'Four small bags from the backyard. Pick up before the evening.',
+    offerType: 'give', tags: ['food', 'produce', 'garden'], groupIds: ['maple', 'pantry'],
+    status: 'available', expires: 'Today, 6 pm', quantity: 4, responses: 1,
+  },
+  {
+    id: 'wish-soup', kind: 'wish', owner: 'You', isMine: true,
+    title: 'A can of soup for tonight', description: 'Anything shelf-stable is welcome. Thank you.',
+    tags: ['food', 'pantry'], groupIds: ['pantry'], status: 'available', quantity: 1, responses: 0,
+  },
+  {
+    id: 'wish-seedlings', kind: 'wish', owner: 'Rae', isMine: false,
+    title: 'A few starter plants for my balcony', description: 'Basil or flowers would be wonderful.',
+    tags: ['garden', 'plants'], groupIds: ['maple'], status: 'available', quantity: 1, responses: 0,
+  },
+  {
+    id: 'offer-soup', kind: 'offer', owner: 'Nico', isMine: false,
+    title: 'Soup and pantry staples', description: 'A few unopened cans available from the community shelf.',
+    offerType: 'give', tags: ['food', 'pantry'], groupIds: ['pantry'],
+    status: 'available', expires: 'Tomorrow', quantity: 3, responses: 0,
+  },
+  {
+    id: 'offer-saw', kind: 'offer', owner: 'Daniel', isMine: false,
+    title: 'Table saw, weekend loan', description: 'Clean and working. Happy to show you how it is set up.',
+    offerType: 'lend', tags: ['tools', 'woodworking', 'workshop'], groupIds: ['tools'],
+    status: 'available', expires: 'In 5 days', quantity: 1, responses: 2, responders: ['Iris', 'Noah'],
+  },
+  {
+    id: 'wish-workbench', kind: 'wish', owner: 'Mara', isMine: false,
+    title: 'Folding workbench for a project', description: 'Borrowing one for a weekend would be perfect.',
+    tags: ['tools', 'woodworking', 'workshop'], groupIds: ['tools'],
+    status: 'available', quantity: 1, responses: 0,
+  },
+  {
+    id: 'mine-seedlings', kind: 'offer', owner: 'You', isMine: true,
+    title: 'Starter plants for a sunny sill', description: 'Basil and marigold seedlings in reused pots.',
+    offerType: 'give', tags: ['garden', 'plants'], groupIds: ['maple'],
+    status: 'available', expires: 'In 3 days', quantity: 5, responses: 0,
+  },
+  {
+    id: 'mine-compost-bin', kind: 'offer', owner: 'You', isMine: true,
+    title: 'Rolling compost bin', description: 'Clean and ready to lend for a few weeks.',
+    offerType: 'lend', tags: ['garden', 'home'], groupIds: ['maple'],
+    status: 'pending', expires: 'In 2 weeks', quantity: 1, acceptedCount: 0, responses: 2, responders: ['Ari', 'Morgan'],
+  },
+  {
+    id: 'mine-workshop', kind: 'offer', owner: 'You', isMine: true,
+    title: 'Help assembling a bookshelf', description: 'I can lend a hand and bring the right screwdriver bits.',
+    offerType: 'service', tags: ['skills', 'tools', 'home'], groupIds: ['maple'],
+    status: 'completed', quantity: 1, responses: 1,
+  },
+];
+
+const initialConversations: Conversation[] = [
+  {
+    id: 'chat-mara', person: 'Mara', group: 'Maple Street', subject: 'Garden tomatoes', unread: 2, blocked: false,
+    messages: [
+      { id: 'm1', text: 'I can set a bag aside for you.', mine: false, time: '10:14' },
+      { id: 'm2', text: 'That would be lovely. What time works?', mine: true, time: '10:18' },
+      { id: 'm3', text: 'Any time after 4 is good.', mine: false, time: '10:20' },
+    ],
+  },
+  {
+    id: 'chat-daniel', person: 'Daniel', group: 'Tool Share', subject: 'Table saw loan', unread: 0, blocked: false,
+    messages: [
+      { id: 'd1', text: 'The blade guard is included, and I can show you the setup.', mine: false, time: 'Yesterday' },
+      { id: 'd2', text: 'Thanks, Saturday morning works for me.', mine: true, time: 'Yesterday' },
+    ],
+  },
+];
+
+const builtInTags = [
+  'appliances', 'art', 'baby', 'baking', 'bicycles', 'books', 'camping', 'childcare',
+  'cleaning', 'clothing', 'computers', 'crafts', 'education', 'electronics', 'exercise',
+  'food', 'furniture', 'garden', 'groceries', 'hair care', 'home', 'home repair', 'kitchen',
+  'languages', 'laundry', 'music', 'musical instruments', 'outdoors', 'pantry', 'pet care',
+  'plants', 'produce', 'sewing', 'skills', 'sports', 'tools', 'transportation', 'volunteering',
+  'woodworking', 'workshop',
+];
+
+const CommunityContext = createContext<CommunityContextValue | null>(null);
+
+export function CommunityProvider({ children }: PropsWithChildren) {
+  const [now, setNow] = useState(0);
+  const [groups, setGroups] = useState(initialGroups);
+  const [listings, setListings] = useState(initialListings);
+  const [notifications, setNotifications] = useState<AppNotification[]>([
+    { id: 'n1', text: 'A new offer matches your wish for soup.', time: 'Just now', read: false },
+    { id: 'n2', text: 'Your table saw offer has 2 people in line.', time: '24 min', read: false },
+    { id: 'n3', text: 'Nico wants to connect about your soup wish.', time: '1 hr', read: false, requestId: 'request-incoming' },
+  ]);
+  const [conversations, setConversations] = useState(initialConversations);
+  const [connectionRequests, setConnectionRequests] = useState<ConnectionRequest[]>([
+    { id: 'request-incoming', title: 'A can of soup for tonight', owner: 'You', requester: 'Nico', direction: 'incoming', offerId: 'offer-soup', offerTitle: 'Soup and pantry staples' },
+  ]);
+  const [responsePositions, setResponsePositions] = useState<Record<string, number>>({});
+  const [selectedGroupId, setSelectedGroupId] = useState('all');
+  const [displayName, setDisplayName] = useState('Jamie Rivera');
+  const [emailNotifications, setEmailNotifications] = useState(false);
+  const [pushNotifications, setPushNotifications] = useState(true);
+
+  useEffect(() => {
+    const refresh = () => setNow(Date.now());
+    const initialTimer = setTimeout(refresh, 0);
+    const interval = setInterval(refresh, 60_000);
+    return () => {
+      clearTimeout(initialTimer);
+      clearInterval(interval);
+    };
+  }, []);
+  const availableTags = (groupIds: string[]) => {
+    const groupTags = listings
+      .filter((listing) => listing.groupIds.some((groupId) => groupIds.includes(groupId)))
+      .flatMap((listing) => listing.tags);
+    return [...new Set([...builtInTags, ...groupTags])].sort((a, b) => a.localeCompare(b));
+  };
+
+  const addNotice = (text: string, requestId?: string) => {
+    setNotifications((current) => [{
+      id: `notice-${Date.now()}-${Math.random()}`,
+      text,
+      time: 'Just now',
+      read: false,
+      requestId,
+    }, ...current]);
+  };
+
+  const addListing = (draft: NewListing) => {
+    const created: Listing = {
+      ...draft,
+      id: `listing-${Date.now()}`,
+      owner: 'You',
+      isMine: true,
+      status: 'available',
+      responses: 0,
+    };
+    const related = listings.filter((listing) =>
+      getListingStatus(listing, now) !== 'completed' && getListingStatus(listing, now) !== 'expired' && listing.kind !== created.kind &&
+      listing.isMine !== created.isMine &&
+      listing.groupIds.some((groupId) => created.groupIds.includes(groupId)) &&
+      listing.tags.some((tag) => created.tags.includes(tag))
+    );
+
+    setListings((current) => [created, ...current]);
+    related.forEach((listing) => {
+      addNotice(created.kind === 'offer'
+        ? `Your offer may match ${listing.owner}'s wish: ${listing.title}.`
+        : `A new offer may match your wish: ${created.title}.`);
+    });
+  };
+
+  const updateListing = (id: string, draft: NewListing) => {
+    setListings((current) => current.map((listing) => listing.id === id
+      ? { ...listing, ...draft }
+      : listing));
+  };
+
+  const respondToListing = (id: string) => {
+    const listing = listings.find((item) => item.id === id);
+    if (!listing || getListingStatus(listing, now) === 'expired' || getListingStatus(listing, now) === 'completed') return 0;
+    const position = (listing?.responses ?? 0) + 1;
+    setResponsePositions((current) => ({ ...current, [id]: position }));
+    setListings((current) => current.map((item) => item.id === id
+      ? { ...item, status: 'pending', responses: item.responses + 1, responders: [...(item.responders ?? []), 'You'] }
+      : item));
+    const groupName = groups.find((group) => listing.groupIds.includes(group.id))?.name ?? 'Shared group';
+    if (!conversations.some((conversation) => conversation.person === listing.owner && conversation.subject === listing.title)) {
+      setConversations((current) => [{
+        id: `chat-response-${id}`,
+        person: listing.owner,
+        group: groupName,
+        subject: listing.title,
+        unread: 0,
+        blocked: false,
+        messages: [{ id: `reply-${Date.now()}`, text: `I'm interested in “${listing.title}”.`, mine: true, time: 'Now' }],
+      }, ...current]);
+    }
+    addNotice(`You are #${position} in line for “${listing.title}”. A conversation is ready.`);
+    return position;
+  };
+
+  const acceptNextResponse = (id: string) => {
+    const listing = listings.find((item) => item.id === id && item.isMine && item.kind === 'offer');
+    if (!listing || !listing.responders?.length || getListingStatus(listing, now) === 'expired') return;
+    const acceptedCount = (listing.acceptedCount ?? 0) + 1;
+    const isComplete = acceptedCount >= listing.quantity;
+    setListings((current) => current.map((item) => item.id === id
+      ? { ...item, acceptedCount, status: isComplete ? 'completed' : 'pending' }
+      : item));
+    addNotice(isComplete
+      ? `“${listing.title}” is complete and no longer appears in the group feed.`
+      : `One recipient accepted for “${listing.title}”. ${listing.quantity - acceptedCount} place(s) remain.`);
+  };
+
+  const completeListing = (id: string) => setListings((current) => current.map((item) => item.id === id ? { ...item, status: 'completed' } : item));
+  const reactivateListing = (id: string) => setListings((current) => current.map((item) => item.id === id ? { ...item, status: 'available', expires: undefined, expiresAt: undefined, responses: 0, acceptedCount: 0, responders: [] } : item));
+  const deleteListing = (id: string) => setListings((current) => current.filter((item) => item.id !== id));
+
+  const sendConnectionRequest = (wishId: string, offerId?: string) => {
+    const wish = listings.find((listing) => listing.id === wishId && listing.kind === 'wish' && !listing.isMine && getListingStatus(listing, now) !== 'completed' && getListingStatus(listing, now) !== 'expired');
+    if (!wish) return;
+    const offer = listings.find((listing) => listing.id === offerId && listing.kind === 'offer');
+    if (connectionRequests.some((request) => request.direction === 'outgoing' && request.title === wish.title && request.offerId === offerId)) return;
+    const requestId = `request-${Date.now()}`;
+    setConnectionRequests((current) => [...current, { id: requestId, title: wish.title, owner: wish.owner, requester: 'You', direction: 'outgoing', offerId, offerTitle: offer?.title }]);
+    addNotice(`Connection request sent for “${offer?.title ?? 'your offer'}” and “${wish.title}”.`);
+  };
+
+  const acceptConnectionRequest = (requestId: string) => {
+    const request = connectionRequests.find((item) => item.id === requestId);
+    if (!request || request.direction !== 'incoming') return;
+    setConversations((current) => [{
+      id: `chat-${request.id}`,
+      person: request.requester,
+      group: 'Shared group',
+      subject: `${request.offerTitle ?? 'Offer'} → ${request.title}`,
+      unread: 0,
+      blocked: false,
+      messages: [{ id: `${request.id}-welcome`, text: 'Your offer was accepted. Coordinate the details here.', mine: true, time: 'Just now' }],
+    }, ...current]);
+    setConnectionRequests((current) => current.filter((item) => item.id !== requestId));
+    addNotice(`A conversation about “${request.title}” is ready.`);
+  };
+
+  const startConversation = (person: string, group: string) => {
+    const existing = conversations.find((conversation) => conversation.person === person && conversation.group === group);
+    if (existing) return existing.blocked ? '' : existing.id;
+    const id = `chat-${Date.now()}`;
+    setConversations((current) => [{
+      id,
+      person,
+      group,
+      subject: 'New conversation',
+      unread: 0,
+      blocked: false,
+      messages: [],
+    }, ...current]);
+    return id;
+  };
+
+  const markNotificationsRead = () => setNotifications((current) => current.map((item) => ({ ...item, read: true })));
+  const createGroup = (name: string, canInvite: boolean) => {
+    const cleanName = name.trim();
+    if (!cleanName) return;
+    const group = { id: `group-${Date.now()}`, name: cleanName, members: 1, color: '#477c66', canInvite, isCreator: true };
+    setGroups((current) => [...current, group]);
+    setSelectedGroupId(group.id);
+  };
+  const joinByInviteCode = (code: string) => {
+    if (code.trim().toUpperCase() !== 'GARDEN-42') return false;
+    if (!groups.some((group) => group.id === 'garden')) {
+      setGroups((current) => [...current, { id: 'garden', name: 'Community Garden', members: 24, color: '#71834d', canInvite: false, isCreator: false }]);
+    }
+    setSelectedGroupId('garden');
+    return true;
+  };
+  const setGroupInviteMode = (id: string, canInvite: boolean) => setGroups((current) => current.map((group) => group.id === id && group.isCreator ? { ...group, canInvite } : group));
+  const updateProfile = (name: string) => setDisplayName(name.trim() || displayName);
+  const updateNotificationPreferences = (email: boolean, push: boolean) => {
+    setEmailNotifications(email);
+    setPushNotifications(push);
+  };
+  const sendMessage = (conversationId: string, text: string) => {
+    const cleanText = text.trim();
+    if (!cleanText) return;
+    setConversations((current) => current.map((conversation) => conversation.id === conversationId
+      ? { ...conversation, messages: [...conversation.messages, { id: `msg-${Date.now()}`, text: cleanText, mine: true, time: 'Now' }] }
+      : conversation));
+  };
+  const blockConversation = (conversationId: string) => setConversations((current) => current.map((conversation) => conversation.id === conversationId ? { ...conversation, blocked: true } : conversation));
+
+  return (
+    <CommunityContext.Provider value={{
+      groups, listings, notifications, conversations, connectionRequests, responsePositions, now, selectedGroupId, displayName,
+      emailNotifications, pushNotifications, availableTags, setSelectedGroupId, addListing,
+      updateListing,
+      respondToListing, acceptNextResponse, completeListing, reactivateListing, deleteListing,
+      sendConnectionRequest, acceptConnectionRequest, startConversation, markNotificationsRead,
+      createGroup, joinByInviteCode, setGroupInviteMode, updateProfile,
+      updateNotificationPreferences, sendMessage, blockConversation,
+    }}>
+      {children}
+    </CommunityContext.Provider>
+  );
+}
+
+export function useCommunity() {
+  const context = useContext(CommunityContext);
+  if (!context) throw new Error('useCommunity must be used within CommunityProvider');
+  return context;
+}
