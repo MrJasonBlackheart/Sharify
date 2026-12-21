@@ -20,7 +20,7 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "output": "server",
+      "output": "static",
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
@@ -42,6 +42,7 @@
       ]
     ],
     "experiments": {
+      "baseUrl": "/Sharify",
       "typedRoutes": true,
       "reactCompiler": true
     }
