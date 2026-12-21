@@ -1,27 +1,27 @@
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 
-import { AccountSheet } from '@/components/account-sheet';
 import { ActionButton, AppHeader, Card } from '@/components/app-controls';
 import { ListingCard } from '@/components/listing-card';
 import { ListingEditor } from '@/components/listing-editor';
-import { NotificationSheet } from '@/components/notification-sheet';
 import { Palette } from '@/constants/community-theme';
+import { navTitles } from '@/constants/navigation';
 import { getListingStatus, useCommunity, type Listing, type ListingKind, type NewListing } from '@/state/community-context';
+
+const GRID_GAP = 14;
 
 const filters = [
   { id: 'all', label: 'All' },
   { id: 'offer', label: 'Offers' },
-  { id: 'wish', label: 'Wish list' },
+  { id: 'wish', label: 'Requests' },
   { id: 'completed', label: 'Completed' },
-  { id: 'expired', label: 'Expired' },
 ] as const;
 
 type Filter = typeof filters[number]['id'];
 
 export default function ListingsScreen() {
   const {
-    listings, groups, notifications, now, addListing, updateListing,
+    listings, groups, now, addListing, updateListing,
     completeListing, acceptNextResponse, reactivateListing, deleteListing, sendConnectionRequest,
   } = useCommunity();
   const [filter, setFilter] = useState<Filter>('all');
@@ -29,19 +29,13 @@ export default function ListingsScreen() {
   const [editing, setEditing] = useState<Listing | undefined>();
   const [editorKey, setEditorKey] = useState(0);
   const [initialKind, setInitialKind] = useState<ListingKind>('offer');
-  const [notificationsVisible, setNotificationsVisible] = useState(false);
-  const [accountVisible, setAccountVisible] = useState(false);
-  const [settingsVisible, setSettingsVisible] = useState(false);
+  const [gridWidth, setGridWidth] = useState(0);
   const [savedNotice, setSavedNotice] = useState('');
 
   const mine = useMemo(() => listings.filter((listing) => listing.isMine), [listings]);
-  const activeOffers = mine.filter((listing) => listing.kind === 'offer' && !['completed', 'expired'].includes(getListingStatus(listing, now))).length;
-  const activeWishes = mine.filter((listing) => listing.kind === 'wish' && !['completed', 'expired'].includes(getListingStatus(listing, now))).length;
-  const pendingCount = mine.filter((listing) => getListingStatus(listing, now) === 'pending').length;
   const visibleListings = mine.filter((listing) => {
     const status = getListingStatus(listing, now);
-    if (filter === 'completed') return status === 'completed';
-    if (filter === 'expired') return status === 'expired';
+    if (filter === 'completed') return status === 'completed' || status === 'expired';
     if (filter === 'all') return status !== 'completed' && status !== 'expired';
     return listing.kind === filter && status !== 'completed' && status !== 'expired';
   });
@@ -52,12 +46,23 @@ export default function ListingsScreen() {
     listing.tags.some((tag) => offer.tags.includes(tag))
   );
 
-  const openNew = (kind: ListingKind = 'offer') => {
+  const openNew = (kind: ListingKind = filter === 'wish' ? 'wish' : 'offer') => {
     setEditorKey((current) => current + 1);
     setEditing(undefined);
     setInitialKind(kind);
     setEditorVisible(true);
   };
+
+  const deleteListing_ = (id: string) => {
+    deleteListing(id);
+    setEditorVisible(false);
+    setEditing(undefined);
+    setSavedNotice('Your listing was deleted.');
+  };
+
+  const columns = gridWidth >= 900 ? 3 : gridWidth >= 580 ? 2 : 1;
+  const cellWidth = gridWidth ? (gridWidth - GRID_GAP * (columns - 1)) / columns : undefined;
+  const onGridLayout = (event: LayoutChangeEvent) => setGridWidth(Math.floor(event.nativeEvent.layout.width));
 
   const saveListing = (draft: NewListing, id?: string) => {
     if (id) updateListing(id, draft);
@@ -70,19 +75,7 @@ export default function ListingsScreen() {
   return (
     <>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.page}>
-        <AppHeader
-          title="Your listings"
-          unreadCount={notifications.filter((notification) => !notification.read).length}
-          onNotifications={() => setNotificationsVisible(true)}
-          onProfile={() => setAccountVisible(true)}
-          onSettings={() => setSettingsVisible(true)}
-        />
-
-        <View style={styles.metrics}>
-          <Card style={[styles.metric, styles.metricGreen]}><Text style={styles.metricNumber}>{activeOffers}</Text><Text style={styles.metricLabel}>Active offers</Text></Card>
-          <Card style={[styles.metric, styles.metricCoral]}><Text style={styles.metricNumber}>{activeWishes}</Text><Text style={styles.metricLabel}>Open wishes</Text></Card>
-          <Card style={[styles.metric, styles.metricAmber]}><Text style={styles.metricNumber}>{pendingCount}</Text><Text style={styles.metricLabel}>With responses</Text></Card>
-        </View>
+        <AppHeader title={navTitles.listings} />
 
         <View style={styles.filterBar}>
           <View style={styles.filters}>
@@ -93,18 +86,18 @@ export default function ListingsScreen() {
 
         {savedNotice ? <Pressable onPress={() => setSavedNotice('')} style={styles.savedNotice}><Text style={styles.savedText}>{savedNotice}</Text><Text style={styles.dismissText}>Dismiss</Text></Pressable> : null}
 
+        <View style={styles.grid} onLayout={onGridLayout}>
         {visibleListings.map((listing) => (
-          <View key={listing.id}>
+          <View key={listing.id} style={{ width: cellWidth }}>
             <ListingCard
               listing={listing}
               onEdit={() => { setEditorKey((current) => current + 1); setEditing(listing); setEditorVisible(true); }}
-              onDelete={() => deleteListing(listing.id)}
               onComplete={() => listing.status === 'pending' ? acceptNextResponse(listing.id) : completeListing(listing.id)}
               onReactivate={() => reactivateListing(listing.id)}
             />
-            {listing.kind === 'offer' && listing.status !== 'completed' && matchingWishes(listing).length > 0 && (
+            {listing.kind === 'offer' && !['completed', 'expired'].includes(getListingStatus(listing, now)) && matchingWishes(listing).length > 0 && (
               <Card style={styles.matchCard}>
-                <View style={styles.matchHeading}><Text style={styles.matchKicker}>TAG MATCH</Text><Text style={styles.matchTitle}>A wish in your group may fit</Text></View>
+                <View style={styles.matchHeading}><Text style={styles.matchKicker}>TAG MATCH</Text><Text style={styles.matchTitle}>A request in your group may fit</Text></View>
                 {matchingWishes(listing).map((wish) => {
                   const groupName = groups.find((group) => group.id === wish.groupIds.find((id) => listing.groupIds.includes(id)))?.name ?? 'Your group';
                   return <View key={wish.id} style={styles.matchRow}>
@@ -116,14 +109,11 @@ export default function ListingsScreen() {
             )}
           </View>
         ))}
-        {!visibleListings.length && <Card style={styles.emptyCard}><Text style={styles.emptyTitle}>Nothing in this view yet</Text><Text style={styles.emptyBody}>Add an offer or a wish and choose which groups can see it.</Text><ActionButton label="Create a listing" icon="plus" onPress={() => openNew()} /></Card>}
+        </View>
+        {!visibleListings.length && <Card style={styles.emptyCard}><Text style={styles.emptyTitle}>Nothing in this view yet</Text><Text style={styles.emptyBody}>Add an offer or a request and choose which groups can see it.</Text><ActionButton label="Create a listing" icon="plus" onPress={() => openNew()} /></Card>}
 
-        {filter !== 'completed' && <View style={styles.quickActions}><ActionButton label="Add a wish" tone="light" onPress={() => openNew('wish')} /><Text style={styles.quickNote}>Wish matches stay private to you, even when your request appears in a group feed.</Text></View>}
       </ScrollView>
-      <ListingEditor key={editorKey} visible={editorVisible} onClose={() => { setEditorVisible(false); setEditing(undefined); }} editing={editing} initialKind={initialKind} onSave={saveListing} />
-      <NotificationSheet visible={notificationsVisible} onClose={() => setNotificationsVisible(false)} />
-      <AccountSheet visible={accountVisible} onClose={() => setAccountVisible(false)} />
-      <AccountSheet visible={settingsVisible} onClose={() => setSettingsVisible(false)} view="settings" />
+      <ListingEditor key={editorKey} visible={editorVisible} onClose={() => { setEditorVisible(false); setEditing(undefined); }} editing={editing} initialKind={initialKind} onSave={saveListing} onDelete={deleteListing_} />
     </>
   );
 }
@@ -131,13 +121,7 @@ export default function ListingsScreen() {
 const styles = StyleSheet.create({
   scroll: { flex: 1, backgroundColor: Palette.canvas },
   page: { flexGrow: 1, backgroundColor: Palette.canvas, paddingHorizontal: 22, paddingTop: 14, paddingBottom: 42, maxWidth: 1120, width: '100%', alignSelf: 'center' },
-  metrics: { flexDirection: 'row', gap: 9, marginBottom: 20 },
-  metric: { flex: 1, minWidth: 0, paddingVertical: 13, paddingHorizontal: 14 },
-  metricGreen: { backgroundColor: Palette.greenSoft, borderColor: Palette.greenSoft },
-  metricCoral: { backgroundColor: Palette.coralSoft, borderColor: Palette.coralSoft },
-  metricAmber: { backgroundColor: Palette.amberSoft, borderColor: Palette.amberSoft },
-  metricNumber: { color: Palette.ink, fontSize: 24, fontFamily: 'Georgia' },
-  metricLabel: { color: Palette.muted, fontSize: 10, fontWeight: '700', marginTop: 2 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: GRID_GAP, alignItems: 'flex-start' },
   filterBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 16, flexWrap: 'wrap' },
   filters: { flexDirection: 'row', padding: 3, borderRadius: 7, backgroundColor: '#e8e9e1', gap: 2 },
   filterButton: { minHeight: 34, justifyContent: 'center', paddingHorizontal: 11, borderRadius: 5 },
@@ -158,6 +142,4 @@ const styles = StyleSheet.create({
   emptyCard: { alignItems: 'flex-start', gap: 9, paddingVertical: 24 },
   emptyTitle: { fontFamily: 'Georgia', fontSize: 20, color: Palette.ink },
   emptyBody: { color: Palette.muted, fontSize: 12, lineHeight: 18, marginBottom: 5 },
-  quickActions: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10, paddingTop: 5 },
-  quickNote: { color: Palette.muted, fontSize: 11, flex: 1, minWidth: 180, lineHeight: 16 },
 });

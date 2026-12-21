@@ -11,6 +11,9 @@ export interface Group {
   color: string;
   canInvite: boolean;
   isCreator: boolean;
+  creator: string;
+  description: string;
+  memberNames: string[];
 }
 
 export interface Listing {
@@ -132,9 +135,9 @@ interface CommunityContextValue {
 }
 
 const initialGroups: Group[] = [
-  { id: 'maple', name: 'Maple Street', members: 42, color: '#477c66', canInvite: true, isCreator: false },
-  { id: 'tools', name: 'Tool Share', members: 18, color: '#c27b3d', canInvite: false, isCreator: true },
-  { id: 'pantry', name: 'Pantry Circle', members: 31, color: '#b76453', canInvite: true, isCreator: false },
+  { id: 'maple', name: 'Maple Street', members: 42, color: '#477c66', canInvite: true, isCreator: false, creator: 'Mara', description: 'Neighbors sharing garden surplus, tools, and know-how along Maple Street.', memberNames: ['Mara', 'Andre', 'Priya', 'Eli', 'Rae', 'You'] },
+  { id: 'tools', name: 'Tool Share', members: 18, color: '#c27b3d', canInvite: false, isCreator: true, creator: 'You', description: 'A lending circle for workshop tools and weekend projects.', memberNames: ['You', 'Daniel', 'Ari', 'Noah', 'Mara'] },
+  { id: 'pantry', name: 'Pantry Circle', members: 31, color: '#b76453', canInvite: true, isCreator: false, creator: 'Nico', description: 'Pantry staples and food sharing for anyone who needs a hand.', memberNames: ['Nico', 'Sam', 'Inez', 'You'] },
 ];
 
 const initialListings: Listing[] = [
@@ -226,9 +229,9 @@ export function CommunityProvider({ children }: PropsWithChildren) {
   const [groups, setGroups] = useState(initialGroups);
   const [listings, setListings] = useState(initialListings);
   const [notifications, setNotifications] = useState<AppNotification[]>([
-    { id: 'n1', text: 'A new offer matches your wish for soup.', time: 'Just now', read: false },
+    { id: 'n1', text: 'A new offer matches your request for soup.', time: 'Just now', read: false },
     { id: 'n2', text: 'Your table saw offer has 2 people in line.', time: '24 min', read: false },
-    { id: 'n3', text: 'Nico wants to connect about your soup wish.', time: '1 hr', read: false, requestId: 'request-incoming' },
+    { id: 'n3', text: 'Nico wants to connect about your soup request.', time: '1 hr', read: false, requestId: 'request-incoming' },
   ]);
   const [conversations, setConversations] = useState(initialConversations);
   const [connectionRequests, setConnectionRequests] = useState<ConnectionRequest[]>([
@@ -285,8 +288,8 @@ export function CommunityProvider({ children }: PropsWithChildren) {
     setListings((current) => [created, ...current]);
     related.forEach((listing) => {
       addNotice(created.kind === 'offer'
-        ? `Your offer may match ${listing.owner}'s wish: ${listing.title}.`
-        : `A new offer may match your wish: ${created.title}.`);
+        ? `Your offer may match ${listing.owner}'s request: ${listing.title}.`
+        : `A new offer may match your request: ${created.title}.`);
     });
   };
 
@@ -383,14 +386,14 @@ export function CommunityProvider({ children }: PropsWithChildren) {
   const createGroup = (name: string, canInvite: boolean) => {
     const cleanName = name.trim();
     if (!cleanName) return;
-    const group = { id: `group-${Date.now()}`, name: cleanName, members: 1, color: '#477c66', canInvite, isCreator: true };
+    const group = { id: `group-${Date.now()}`, name: cleanName, members: 1, color: '#477c66', canInvite, isCreator: true, creator: 'You', description: 'A private group you started.', memberNames: ['You'] };
     setGroups((current) => [...current, group]);
     setSelectedGroupId(group.id);
   };
   const joinByInviteCode = (code: string) => {
     if (code.trim().toUpperCase() !== 'GARDEN-42') return false;
     if (!groups.some((group) => group.id === 'garden')) {
-      setGroups((current) => [...current, { id: 'garden', name: 'Community Garden', members: 24, color: '#71834d', canInvite: false, isCreator: false }]);
+      setGroups((current) => [...current, { id: 'garden', name: 'Community Garden', members: 24, color: '#71834d', canInvite: false, isCreator: false, creator: 'Wren', description: 'Plot holders and neighbors sharing seeds, tools, and harvests.', memberNames: ['Wren', 'Sol', 'Tess', 'You'] }]);
     }
     setSelectedGroupId('garden');
     return true;

@@ -1,23 +1,19 @@
 import { useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { AccountSheet } from '@/components/account-sheet';
 import { ActionButton, AppHeader, Card } from '@/components/app-controls';
 import { GroupManagerSheet } from '@/components/group-manager-sheet';
 import { ListingCard } from '@/components/listing-card';
-import { NotificationSheet } from '@/components/notification-sheet';
 import { Palette } from '@/constants/community-theme';
+import { navTitles } from '@/constants/navigation';
 import { getListingStatus, useCommunity, type Listing } from '@/state/community-context';
 
 export default function ActivityScreen() {
   const {
-    groups, listings, notifications, now, selectedGroupId, setSelectedGroupId, responsePositions,
+    groups, listings, now, selectedGroupId, setSelectedGroupId, responsePositions,
     respondToListing, sendConnectionRequest,
   } = useCommunity();
   const [groupManagerVisible, setGroupManagerVisible] = useState(false);
-  const [notificationsVisible, setNotificationsVisible] = useState(false);
-  const [accountVisible, setAccountVisible] = useState(false);
-  const [settingsVisible, setSettingsVisible] = useState(false);
   const [connectingWish, setConnectingWish] = useState<Listing | null>(null);
   const [notice, setNotice] = useState('');
 
@@ -39,19 +35,13 @@ export default function ActivityScreen() {
   const connect = (wish: Listing, offer: Listing) => {
     sendConnectionRequest(wish.id, offer.id);
     setConnectingWish(null);
-    setNotice('Connection request sent. A conversation opens only after the wish owner accepts.');
+    setNotice('Connection request sent. A conversation opens only after the request owner accepts.');
   };
 
   return (
     <>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.page}>
-        <AppHeader
-          title="Groups"
-          unreadCount={notifications.filter((notification) => !notification.read).length}
-          onNotifications={() => setNotificationsVisible(true)}
-          onProfile={() => setAccountVisible(true)}
-          onSettings={() => setSettingsVisible(true)}
-        />
+        <AppHeader title={navTitles.groups} />
 
         <View style={styles.groupSelectorRow}>
           <ScrollView horizontal style={styles.groupScroll} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.groupChoices}>
@@ -73,22 +63,19 @@ export default function ActivityScreen() {
             />
           </View>
         ))}
-        {!feed.length && <Card style={styles.empty}><Text style={styles.emptyTitle}>A quiet group, for now</Text><Text style={styles.emptyCopy}>New offers and wishes shared here will appear in this feed.</Text></Card>}
+        {!feed.length && <Card style={styles.empty}><Text style={styles.emptyTitle}>A quiet group, for now</Text><Text style={styles.emptyCopy}>New offers and requests shared here will appear in this feed.</Text></Card>}
       </ScrollView>
 
       <GroupManagerSheet visible={groupManagerVisible} onClose={() => setGroupManagerVisible(false)} />
-      <NotificationSheet visible={notificationsVisible} onClose={() => setNotificationsVisible(false)} />
-      <AccountSheet visible={accountVisible} onClose={() => setAccountVisible(false)} />
-      <AccountSheet visible={settingsVisible} onClose={() => setSettingsVisible(false)} view="settings" />
 
       <Modal visible={!!connectingWish} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setConnectingWish(null)}>
         <View style={styles.connectRoot}>
           <View style={styles.connectHeader}><View><Text style={styles.connectEyebrow}>PRIVATE CONNECTION</Text><Text style={styles.connectTitle}>Match an offer</Text></View><Pressable onPress={() => setConnectingWish(null)} accessibilityLabel="Close matching offers" style={styles.close}><Text style={styles.closeText}>x</Text></Pressable></View>
           <ScrollView contentContainerStyle={styles.connectContent}>
-            <Text style={styles.connectFor}>Wish: {connectingWish?.title}</Text>
+            <Text style={styles.connectFor}>Request: {connectingWish?.title}</Text>
             <Text style={styles.connectHint}>Only your offers with an exact shared tag in one of the same groups are listed.</Text>
             {matchingOffers.map((offer) => <Card key={offer.id} style={styles.offerMatch}><View style={styles.offerMatchCopy}><Text style={styles.offerMatchTitle}>{offer.title}</Text><Text style={styles.offerMatchMeta}>{offer.tags.filter((tag) => connectingWish?.tags.includes(tag)).join(', ')}</Text></View><ActionButton label="Send request" onPress={() => connectingWish && connect(connectingWish, offer)} tone="dark" small icon="message" /></Card>)}
-            {!matchingOffers.length && <Card style={styles.empty}><Text style={styles.emptyTitle}>No matching offer yet</Text><Text style={styles.emptyCopy}>Create an offer and add one of this wish’s tags in the same group to connect.</Text></Card>}
+            {!matchingOffers.length && <Card style={styles.empty}><Text style={styles.emptyTitle}>No matching offer yet</Text><Text style={styles.emptyCopy}>Create an offer and add one of this request’s tags in the same group to connect.</Text></Card>}
           </ScrollView>
         </View>
       </Modal>

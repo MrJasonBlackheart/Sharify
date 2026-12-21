@@ -2,15 +2,16 @@ import { Image } from 'expo-image';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ActionButton, Card, StatusLabel, Tag } from '@/components/app-controls';
+import { useAppSheets } from '@/components/app-sheets';
+import { PersonLink } from '@/components/person-link';
 import { Palette } from '@/constants/community-theme';
 import { getListingStatus, useCommunity, type Listing } from '@/state/community-context';
 
 const offerLabel = { give: 'Give away', lend: 'Lend', swap: 'Swap', service: 'Service / resource' } as const;
 
-export function ListingCard({ listing, onEdit, onDelete, onComplete, onReactivate, onRespond, onConnect, queuedPosition, readOnly = false }: {
+export function ListingCard({ listing, onEdit, onComplete, onReactivate, onRespond, onConnect, queuedPosition, readOnly = false }: {
   listing: Listing;
   onEdit?: () => void;
-  onDelete?: () => void;
   onComplete?: () => void;
   onReactivate?: () => void;
   onRespond?: () => void;
@@ -20,14 +21,15 @@ export function ListingCard({ listing, onEdit, onDelete, onComplete, onReactivat
 }) {
   const { groups, now } = useCommunity();
   const status = getListingStatus(listing, now);
-  const groupNames = listing.groupIds.map((id) => groups.find((group) => group.id === id)?.name).filter(Boolean).join(', ');
+  const { openGroup } = useAppSheets();
+  const sharedGroups = listing.groupIds.flatMap((id) => groups.find((group) => group.id === id) ?? []);
 
   return (
     <Card style={styles.card}>
       <View style={styles.content}>
         <View style={styles.topline}>
           <View style={[styles.kindLabel, listing.kind === 'wish' ? styles.wishKind : styles.offerKind]}>
-            <Text style={[styles.kindText, listing.kind === 'wish' ? styles.wishText : styles.offerText]}>{listing.kind === 'wish' ? 'WISH' : offerLabel[listing.offerType ?? 'give'].toUpperCase()}</Text>
+            <Text style={[styles.kindText, listing.kind === 'wish' ? styles.wishText : styles.offerText]}>{listing.kind === 'wish' ? 'REQUEST' : offerLabel[listing.offerType ?? 'give'].toUpperCase()}</Text>
           </View>
           <StatusLabel status={status} />
         </View>
@@ -41,7 +43,14 @@ export function ListingCard({ listing, onEdit, onDelete, onComplete, onReactivat
         {!!listing.allergens && <Text style={styles.detailNote}>Food notes: {listing.allergens}</Text>}
         <View style={styles.tagList}>{listing.tags.map((tag) => <Tag key={tag} color={listing.kind === 'wish' ? 'coral' : 'green'}>{tag}</Tag>)}</View>
         <View style={styles.metaRow}>
-          <Text style={styles.metaText} numberOfLines={1}>{groupNames || 'Private group'}</Text>
+          <View style={styles.sharedWith}>
+            <Text style={styles.metaText}>Shared with:</Text>
+            {sharedGroups.length ? sharedGroups.map((group, index) => (
+              <Pressable key={group.id} onPress={() => openGroup(group.id)} accessibilityRole="link" accessibilityLabel={`View ${group.name} group`}>
+                <Text style={styles.groupLink}>{group.name}{index < sharedGroups.length - 1 ? ',' : ''}</Text>
+              </Pressable>
+            )) : <Text style={styles.metaText}>Private group</Text>}
+          </View>
           {listing.kind === 'offer' && <Text style={styles.metaText}>{listing.quantity} {listing.quantity === 1 ? 'recipient' : 'recipients'}</Text>}
           {!!listing.acceptedCount && <Text style={styles.metaText}>{listing.acceptedCount}/{listing.quantity} accepted</Text>}
           {listing.expires && <Text style={styles.metaText}>Until {listing.expires}</Text>}
@@ -51,20 +60,19 @@ export function ListingCard({ listing, onEdit, onDelete, onComplete, onReactivat
         {listing.isMine && !readOnly && !!listing.responders?.length && listing.status !== 'completed' && (
           <View style={styles.queue}>
             <Text style={styles.queueTitle}>Response order</Text>
-            {listing.responders.map((person, index) => <Text key={`${listing.id}-${index}`} style={styles.queuePerson}>{index + 1}. {person}{index < (listing.acceptedCount ?? 0) ? ' · accepted' : ''}</Text>)}
+            {listing.responders.map((person, index) => <View key={`${listing.id}-${index}`} style={styles.ownerRow}><Text style={styles.queuePerson}>{index + 1}.</Text><PersonLink name={person} style={styles.queuePerson} />{index < (listing.acceptedCount ?? 0) && <Text style={styles.queuePerson}>· accepted</Text>}</View>)}
           </View>
         )}
         {!!queuedPosition && <View style={styles.yourPosition}><Text style={styles.positionText}>You are #{queuedPosition} in line</Text></View>}
 
         <View style={styles.footer}>
-          <Text style={styles.owner}>Posted by {listing.isMine ? 'you' : listing.owner}</Text>
+          {!listing.isMine && <View style={styles.ownerRow}><Text style={styles.owner}>Posted by</Text><PersonLink name={listing.owner} style={styles.ownerLink} /></View>}
           <View style={styles.actions}>
             {listing.isMine && !readOnly ? <>
-              {status === 'completed' || status === 'expired' ? <ActionButton label="Reactivate" onPress={onReactivate ?? (() => {})} tone="light" small icon="refresh" /> : <>
-                <ActionButton label={status === 'pending' ? 'Accept next' : listing.kind === 'wish' ? 'Mark fulfilled' : 'Mark completed'} onPress={onComplete ?? (() => {})} tone="light" small icon="check" disabled={status === 'pending' && !listing.responders?.length} />
-                <ActionButton label="Edit" onPress={onEdit ?? (() => {})} tone="light" small icon="edit" />
-              </>}
-              <Pressable onPress={onDelete} accessibilityRole="button" accessibilityLabel="Delete listing" style={styles.deleteButton}><Text style={styles.deleteText}>Delete</Text></Pressable>
+              {status === 'completed' || status === 'expired' ? <ActionButton label="Reactivate" onPress={onReactivate ?? (() => {})} tone="light" small icon="refresh" /> : (
+                <ActionButton label={status === 'pending' ? 'Accept next' : 'Mark completed'} onPress={onComplete ?? (() => {})} tone="light" small icon="check" disabled={status === 'pending' && !listing.responders?.length} />
+              )}
+              <ActionButton label="Edit" onPress={onEdit ?? (() => {})} tone="light" small icon="edit" />
             </> : !listing.isMine && listing.kind === 'offer' ? <ActionButton label={queuedPosition ? 'In line' : 'Respond'} onPress={onRespond ?? (() => {})} tone="dark" small icon="message" disabled={!!queuedPosition || listing.status === 'completed'} /> : !listing.isMine && onConnect ? <ActionButton label="Connect an offer" onPress={onConnect} tone="dark" small icon="message" /> : null}
           </View>
         </View>
@@ -98,7 +106,9 @@ const styles = StyleSheet.create({
   positionText: { color: Palette.blue, fontSize: 11, fontWeight: '800' },
   footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 12, flexWrap: 'wrap' },
   owner: { color: Palette.muted, fontSize: 10, fontWeight: '600' },
-  actions: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
-  deleteButton: { paddingHorizontal: 8, paddingVertical: 7 },
-  deleteText: { color: Palette.coral, fontSize: 11, fontWeight: '800' },
+  ownerRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  ownerLink: { color: Palette.green, fontSize: 10, fontWeight: '800' },
+  sharedWith: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4 },
+  groupLink: { color: Palette.green, fontSize: 10, fontWeight: '800', textDecorationLine: 'underline' },
+  actions: { marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
 });

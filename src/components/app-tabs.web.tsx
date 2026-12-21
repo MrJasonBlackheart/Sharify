@@ -6,13 +6,12 @@ import {
   TabTriggerSlotProps,
 } from 'expo-router/ui';
 import { SymbolView } from 'expo-symbols';
-import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { AccountSheet } from '@/components/account-sheet';
-import { IconButton } from '@/components/app-controls';
-import { NotificationSheet } from '@/components/notification-sheet';
+import { icons } from '@/components/app-controls';
+import { useAppSheets } from '@/components/app-sheets';
 import { Palette } from '@/constants/community-theme';
+import { navTitles } from '@/constants/navigation';
 import { useIsWideScreen } from '@/hooks/use-is-wide-screen';
 import { useCommunity } from '@/state/community-context';
 
@@ -26,37 +25,43 @@ type TabName = keyof typeof tabIcons;
 export default function AppTabs() {
   const wide = useIsWideScreen();
   const { notifications } = useCommunity();
-  const [notificationsVisible, setNotificationsVisible] = useState(false);
-  const [accountVisible, setAccountVisible] = useState(false);
-  const [settingsVisible, setSettingsVisible] = useState(false);
+  const { openNotifications, openProfile, openSettings } = useAppSheets();
+  const unread = notifications.filter((notification) => !notification.read).length;
 
   return (
-    <>
-      <Tabs>
-        <TabSlot style={StyleSheet.flatten([styles.slot, wide ? styles.slotWide : styles.slotCompact])} />
-        <TabList asChild>
-          <View style={StyleSheet.flatten([styles.nav, wide ? styles.navWide : styles.navCompact])}>
-            <TabTrigger name="listings" href="/" asChild>
-              <TabButton icon="listings" wide={wide}>Listings</TabButton>
-            </TabTrigger>
-            <TabTrigger name="activity" href="/explore" asChild>
-              <TabButton icon="activity" wide={wide}>Groups</TabButton>
-            </TabTrigger>
-            <TabTrigger name="conversations" href="/conversations" asChild>
-              <TabButton icon="conversations" wide={wide}>Conversations</TabButton>
-            </TabTrigger>
-            {wide && <View style={styles.sidebarActions}>
-              <IconButton label="Notifications" icon="bell" badge={notifications.filter((notification) => !notification.read).length} onPress={() => setNotificationsVisible(true)} />
-              <IconButton label="Edit account" icon="profile" onPress={() => setAccountVisible(true)} />
-              <IconButton label="Settings" icon="settings" onPress={() => setSettingsVisible(true)} />
-            </View>}
+    <Tabs>
+      <TabSlot style={StyleSheet.flatten([styles.slot, wide ? styles.slotWide : styles.slotCompact])} />
+      <TabList asChild>
+        <View style={StyleSheet.flatten([styles.nav, wide ? styles.navWide : styles.navCompact])}>
+          <TabTrigger name="listings" href="/" asChild>
+            <TabButton icon="listings" wide={wide}>{navTitles.listings}</TabButton>
+          </TabTrigger>
+          <TabTrigger name="activity" href="/explore" asChild>
+            <TabButton icon="activity" wide={wide}>{navTitles.groups}</TabButton>
+          </TabTrigger>
+          <TabTrigger name="conversations" href="/conversations" asChild>
+            <TabButton icon="conversations" wide={wide}>{navTitles.conversations}</TabButton>
+          </TabTrigger>
+          <View style={wide ? styles.sidebarActions : styles.compactActions}>
+            <NavAction label={navTitles.notifications} icon="bell" badge={unread} onPress={openNotifications} wide={wide} />
+            <NavAction label={navTitles.profile} icon="profile" onPress={openProfile} wide={wide} />
+            <NavAction label={navTitles.settings} icon="settings" onPress={openSettings} wide={wide} />
           </View>
-        </TabList>
-      </Tabs>
-      <NotificationSheet visible={notificationsVisible} onClose={() => setNotificationsVisible(false)} />
-      <AccountSheet visible={accountVisible} onClose={() => setAccountVisible(false)} />
-      <AccountSheet visible={settingsVisible} onClose={() => setSettingsVisible(false)} view="settings" />
-    </>
+        </View>
+      </TabList>
+    </Tabs>
+  );
+}
+
+function NavAction({ label, icon, onPress, badge, wide }: { label: string; icon: 'bell' | 'profile' | 'settings'; onPress: () => void; badge?: number; wide: boolean }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => StyleSheet.flatten([styles.tabButton, wide ? styles.tabButtonWide : styles.tabButtonCompact, pressed && styles.pressed])}>
+      <View>
+        <SymbolView name={icons[icon]} size={18} tintColor={Palette.muted} />
+        {!!badge && <View style={styles.badge}><Text style={styles.badgeText}>{badge > 9 ? '9+' : badge}</Text></View>}
+      </View>
+      <Text numberOfLines={1} style={[styles.tabText, !wide && styles.tabTextCompact]}>{label}</Text>
+    </Pressable>
   );
 }
 
@@ -64,9 +69,9 @@ export function TabButton({ children, isFocused, icon, wide = false, ...props }:
   const { ref, ...pressableProps } = props;
 
   return (
-    <Pressable {...pressableProps} accessibilityRole="tab" accessibilityState={{ selected: isFocused }} style={({ pressed }) => StyleSheet.flatten([styles.tabButton, wide && styles.tabButtonWide, isFocused && styles.tabButtonSelected, pressed && styles.pressed])}>
+    <Pressable {...pressableProps} accessibilityRole="tab" accessibilityState={{ selected: isFocused }} style={({ pressed }) => StyleSheet.flatten([styles.tabButton, wide ? styles.tabButtonWide : styles.tabButtonCompact, isFocused && styles.tabButtonSelected, pressed && styles.pressed])}>
       <SymbolView name={tabIcons[icon]} size={18} tintColor={isFocused ? Palette.green : Palette.muted} />
-      <Text style={[styles.tabText, isFocused && styles.tabTextSelected]}>{children}</Text>
+      <Text numberOfLines={1} style={[styles.tabText, !wide && styles.tabTextCompact, isFocused && styles.tabTextSelected]}>{children}</Text>
     </Pressable>
   );
 }
@@ -90,7 +95,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-start',
     alignItems: 'stretch',
     paddingTop: 26,
-    paddingBottom: 168,
+    paddingBottom: 24,
     paddingHorizontal: 15,
     gap: 7,
   },
@@ -103,15 +108,19 @@ const styles = StyleSheet.create({
     borderRadius: 9,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-around',
-    paddingHorizontal: 4,
+    paddingHorizontal: 2,
     paddingVertical: 5,
   },
   tabButton: { minHeight: 45, borderRadius: 6, paddingHorizontal: 11, flexDirection: 'row', alignItems: 'center', gap: 11 },
   tabButtonWide: { width: '100%', justifyContent: 'flex-start' },
+  tabButtonCompact: { flex: 1, minWidth: 0, flexDirection: 'column', justifyContent: 'center', gap: 3, paddingHorizontal: 2 },
   tabButtonSelected: { backgroundColor: Palette.greenSoft },
-  sidebarActions: { position: 'absolute', bottom: 24, left: 0, right: 0, flexDirection: 'column', alignItems: 'center', gap: 12 },
+  sidebarActions: { marginTop: 'auto', gap: 7 },
+  compactActions: { flex: 3, flexDirection: 'row', alignItems: 'center' },
+  badge: { position: 'absolute', top: -5, right: -8, minWidth: 15, height: 15, borderRadius: 8, paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center', backgroundColor: Palette.coral },
+  badgeText: { color: Palette.white, fontSize: 9, fontWeight: '800' },
   tabText: { color: Palette.muted, fontSize: 12, fontWeight: '700' },
+  tabTextCompact: { fontSize: 9, textAlign: 'center' },
   tabTextSelected: { color: Palette.green, fontWeight: '800' },
   pressed: { opacity: 0.72 },
 });

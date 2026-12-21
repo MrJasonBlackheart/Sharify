@@ -3,6 +3,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View
 
 import { ActionButton, SectionTitle } from '@/components/app-controls';
 import { Palette } from '@/constants/community-theme';
+import { navTitles } from '@/constants/navigation';
 import { useCommunity } from '@/state/community-context';
 
 export function AccountSheet({ visible, onClose, view = 'account' }: { visible: boolean; onClose: () => void; view?: 'account' | 'settings' }) {
@@ -30,7 +31,7 @@ export function AccountSheet({ visible, onClose, view = 'account' }: { visible: 
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={close}>
       <View style={styles.root}>
         <View style={styles.header}>
-          <View><Text style={styles.eyebrow}>{view === 'settings' ? 'PREFERENCES' : 'YOUR SPACE'}</Text><Text style={styles.title}>{view === 'settings' ? 'Settings' : 'Account & privacy'}</Text></View>
+          <View><Text style={styles.eyebrow}>{view === 'settings' ? 'PREFERENCES' : 'YOUR SPACE'}</Text><Text style={styles.title}>{view === 'settings' ? navTitles.settings : navTitles.profile}</Text></View>
           <Pressable onPress={close} accessibilityRole="button" accessibilityLabel="Close account settings" style={styles.close}><Text style={styles.closeText}>x</Text></Pressable>
         </View>
         <ScrollView contentContainerStyle={styles.content}>

@@ -22,11 +22,11 @@ npm run lint
 
 ## Prototype scope
 
-- Listings support give-away, loan, swap, and service/resource offers, plus wishes; money, prices, and sales are not part of the product.
-- Offers and wishes are scoped to selected groups. Groups are private and joinable only by invitation. Group creators choose who can invite members.
+- Listings support give-away, loan, swap, and service/resource offers, plus requests; money, prices, and sales are not part of the product.
+- Offers and requests are scoped to selected groups. Groups are private and joinable only by invitation. Group creators choose who can invite members.
 - Matches use exact shared tags within shared groups. Built-in tags are reusable; custom tags are offered only in groups where they appear.
 - Responders see their own queue position; owners see the response order and can accept people until the listing's recipient quantity is filled.
-- Wish-to-offer connections require the wish owner to accept before a conversation opens. Users can also initiate conversations with group members and block members.
+- Request-to-offer connections require the request owner to accept before a conversation opens. Conversations start from accepted connections or responses to offers (there is no manual "new message" flow in this prototype); members can be blocked from Profile. Tapping a member's name or avatar, or a group name on a listing, opens a prototype profile with fictional details.
 - In-app notifications are always enabled. Email and push preferences are represented in the account sheet but are not delivered.
 - Location, distance search, reporting, backend services, real authentication, and persistent storage are not implemented.
 

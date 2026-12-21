@@ -3,6 +3,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useColorScheme } from 'react-native';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
+import { AppSheetsProvider } from '@/components/app-sheets';
 import AppTabs from '@/components/app-tabs';
 import { CommunityProvider } from '@/state/community-context';
 
@@ -14,7 +15,9 @@ export default function TabLayout() {
     <CommunityProvider>
       <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
         <AnimatedSplashOverlay />
-        <AppTabs />
+        <AppSheetsProvider>
+          <AppTabs />
+        </AppSheetsProvider>
       </ThemeProvider>
     </CommunityProvider>
   );
