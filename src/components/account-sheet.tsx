@@ -31,7 +31,7 @@ export function AccountSheet({ visible, onClose, view = 'account' }: { visible: 
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={close}>
       <View style={styles.root}>
         <View style={styles.header}>
-          <View><Text style={styles.eyebrow}>{view === 'settings' ? 'PREFERENCES' : 'YOUR SPACE'}</Text><Text style={styles.title}>{view === 'settings' ? navTitles.settings : navTitles.profile}</Text></View>
+          <Text style={styles.title}>{view === 'settings' ? navTitles.settings : navTitles.profile}</Text>
           <Pressable onPress={close} accessibilityRole="button" accessibilityLabel="Close account settings" style={styles.close}><Text style={styles.closeText}>x</Text></Pressable>
         </View>
         <ScrollView contentContainerStyle={styles.content}>
@@ -66,7 +66,6 @@ export function AccountSheet({ visible, onClose, view = 'account' }: { visible: 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: Palette.canvas },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 22, paddingVertical: 17, backgroundColor: Palette.paper, borderBottomWidth: 1, borderColor: Palette.line },
-  eyebrow: { color: Palette.coral, fontWeight: '800', letterSpacing: 1.4, fontSize: 10, marginBottom: 3 },
   title: { color: Palette.ink, fontFamily: 'Georgia', fontSize: 25 },
   close: { width: 36, height: 36, borderRadius: 18, backgroundColor: Palette.canvas, alignItems: 'center', justifyContent: 'center' },
   closeText: { color: Palette.ink, fontSize: 18, fontWeight: '700' },
