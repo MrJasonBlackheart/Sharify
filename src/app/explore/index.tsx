@@ -12,7 +12,7 @@ import { getListingStatus, useCommunity, type Listing } from '@/state/community-
 export default function ActivityScreen() {
   const {
     groups, listings, conversations, now, selectedGroupId, setSelectedGroupId, responsePositions,
-    beginResponse, sendConnectionRequest,
+    beginResponse, sendOfferMessage,
   } = useCommunity();
   const [groupManagerVisible, setGroupManagerVisible] = useState(false);
   const [connectingWish, setConnectingWish] = useState<Listing | null>(null);
@@ -39,9 +39,9 @@ export default function ActivityScreen() {
   };
 
   const connect = (wish: Listing, offer: Listing) => {
-    sendConnectionRequest(wish.id, offer.id);
+    sendOfferMessage(wish.id, offer.id);
     setConnectingWish(null);
-    setNotice('Connection request sent. A conversation opens only after the request owner accepts.');
+    setNotice('Message sent. Find it in Messages.');
   };
 
   return (

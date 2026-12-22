@@ -13,7 +13,7 @@ import { useCommunity, type Conversation } from '@/state/community-context';
 
 export default function MessagesScreen() {
   const {
-    conversations, connectionRequests, sendMessage, acceptConnectionRequest, confirmResponse, cancelResponse, queuePositionFor,
+    conversations, sendMessage, confirmResponse, cancelResponse, queuePositionFor,
   } = useCommunity();
   const { conversationId } = useLocalSearchParams<{ conversationId?: string }>();
   const isWide = useIsWideScreen();
@@ -26,8 +26,6 @@ export default function MessagesScreen() {
   }
   const active = conversations.find((conversation) => conversation.id === activeId) ?? (isWide ? conversations[0] : undefined);
   const visibleConversations = useMemo(() => conversations.filter((conversation) => !conversation.blocked), [conversations]);
-  const pendingIncoming = connectionRequests.filter((request) => request.direction === 'incoming');
-  const pendingOutgoing = connectionRequests.filter((request) => request.direction === 'outgoing');
   const draft = active ? drafts[active.id] ?? active.pendingResponse?.draft ?? '' : '';
   const setDraft = (text: string) => active && setDrafts((current) => ({ ...current, [active.id]: text }));
   const submitMessage = () => {
@@ -47,14 +45,6 @@ export default function MessagesScreen() {
   const inbox = (
     <View style={[styles.inboxPane, isWide && styles.inboxWide]}>
       <ScrollView style={styles.inboxScroll} contentContainerStyle={styles.inboxContent}>
-        {pendingIncoming.length > 0 && <>
-          <SectionTitle title="Requests" />
-          {pendingIncoming.map((request) => <View key={request.id} style={styles.requestCard}>
-            <View style={styles.requestBody}><View style={styles.inline}><PersonLink name={request.requester} style={styles.requestTitle} /><Text style={styles.requestTitle}>wants to connect</Text></View><Text style={styles.requestMeta}>{request.title}</Text></View>
-            <ActionButton label="Accept" onPress={() => { acceptConnectionRequest(request.id); setActiveId(`chat-${request.id}`); }} small tone="dark" icon="check" />
-          </View>)}
-        </>}
-        {!!pendingOutgoing.length && <Text style={styles.pendingNote}>{pendingOutgoing.length} connection {pendingOutgoing.length === 1 ? 'request' : 'requests'} waiting for acceptance</Text>}
         <SectionTitle title="Messages" />
         {visibleConversations.map((conversation) => (
           <Pressable key={conversation.id} onPress={() => selectConversation(conversation)} style={[styles.conversationRow, active?.id === conversation.id && styles.conversationSelected]}>
@@ -123,12 +113,7 @@ const styles = StyleSheet.create({
   inboxWide: { flex: 0, flexGrow: 0, flexShrink: 0, flexBasis: 330, width: 330, minWidth: 330, paddingRight: 12 },
   inboxScroll: { flex: 1, minHeight: 0 },
   inboxContent: { width: '100%', padding: 14, paddingBottom: 22 },
-  requestCard: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: 11, marginBottom: 8, backgroundColor: Palette.amberSoft, borderRadius: 7 },
   inline: { flexDirection: 'row', gap: 4, flexWrap: 'wrap' },
-  requestBody: { flex: 1 },
-  requestTitle: { color: Palette.ink, fontSize: 12, fontWeight: '800' },
-  requestMeta: { color: Palette.muted, fontSize: 10, marginTop: 3 },
-  pendingNote: { color: Palette.blue, fontSize: 10, fontWeight: '700', marginVertical: 6 },
   conversationRow: { minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 8, borderRadius: 5 },
   conversationSelected: { backgroundColor: Palette.greenSoft },
   conversationCopy: { flex: 1, minWidth: 0 },

@@ -7,7 +7,7 @@ import { navTitles } from '@/constants/navigation';
 import { useCommunity } from '@/state/community-context';
 
 export function NotificationSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
-  const { notifications, connectionRequests, markNotificationsRead, deleteNotifications, acceptConnectionRequest } = useCommunity();
+  const { notifications, markNotificationsRead, deleteNotifications } = useCommunity();
   const [selection, setSelection] = useState<string[]>([]);
   const selected = selection.filter((id) => notifications.some((item) => item.id === id));
   const allSelected = !!notifications.length && selected.length === notifications.length;
@@ -43,17 +43,15 @@ export function NotificationSheet({ visible, onClose }: { visible: boolean; onCl
             {!!selected.length && <ActionButton label={`Delete (${selected.length})`} onPress={removeSelected} tone="light" small />}
           </View>}
           {notifications.map((notification) => {
-            const request = notification.requestId ? connectionRequests.find((item) => item.id === notification.requestId && item.direction === 'incoming') : undefined;
             return (
               <View key={notification.id} style={[styles.notification, !notification.read && styles.notificationUnread]}>
                 <Pressable onPress={() => toggle(notification.id)} accessibilityRole="checkbox" accessibilityState={{ checked: selected.includes(notification.id) }} accessibilityLabel="Select notification" style={[styles.checkbox, selected.includes(notification.id) && styles.checkboxOn]}>
                   {selected.includes(notification.id) && <Text style={styles.checkMark}>✓</Text>}
                 </Pressable>
-                <View style={styles.notificationMark}><Text style={styles.markText}>{request ? '↗' : '•'}</Text></View>
+                <View style={styles.notificationMark}><Text style={styles.markText}>•</Text></View>
                 <View style={styles.notificationBody}>
                   <Text style={styles.notificationText}>{notification.text}</Text>
                   <Text style={styles.notificationTime}>{notification.time}</Text>
-                  {request && <View style={styles.requestRow}><Text style={styles.requestNote}>Accepting opens a private conversation.</Text><ActionButton label="Accept request" onPress={() => acceptConnectionRequest(request.id)} tone="dark" small icon="check" /></View>}
                 </View>
               </View>
             );
@@ -86,7 +84,5 @@ const styles = StyleSheet.create({
   notificationBody: { flex: 1, gap: 4 },
   notificationText: { color: Palette.ink, fontSize: 13, lineHeight: 18 },
   notificationTime: { color: Palette.muted, fontSize: 10 },
-  requestRow: { marginTop: 8, gap: 8, alignItems: 'flex-start' },
-  requestNote: { color: Palette.muted, fontSize: 11 },
   empty: { color: Palette.muted, paddingVertical: 22, textAlign: 'center' },
 });
