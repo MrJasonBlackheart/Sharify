@@ -113,7 +113,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Palette.canvas },
   page: { flex: 1, paddingHorizontal: 22, paddingTop: 14, paddingBottom: 8, maxWidth: 1120, width: '100%', alignSelf: 'center' },
   workspace: { flex: 1, minHeight: 300, backgroundColor: Palette.paper, overflow: 'hidden' },
-  divider: { width: 2, alignSelf: 'stretch', backgroundColor: Palette.canvas },
+  divider: { width: 1, alignSelf: 'stretch', backgroundColor: Palette.line },
   workspaceWide: { flexDirection: 'row' },
   inboxPane: { flex: 1, minHeight: 0, flexDirection: 'column' },
   inboxWide: { flex: 0, flexGrow: 0, flexShrink: 0, flexBasis: 330, width: 330, minWidth: 330, paddingRight: 12 },
