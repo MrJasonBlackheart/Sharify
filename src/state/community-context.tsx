@@ -117,6 +117,7 @@ interface CommunityContextValue {
   reactivateListing: (id: string) => void;
   deleteListing: (id: string) => void;
   sendOfferMessage: (wishId: string, offerId?: string) => void;
+  markConversationRead: (id: string) => void;
   startConversation: (person: string, group: string) => string;
   markNotificationsRead: () => void;
   deleteNotifications: (ids: string[]) => void;
@@ -382,6 +383,8 @@ export function CommunityProvider({ children }: PropsWithChildren) {
     addNotice(`Message sent about “${wish.title}”.`);
   };
 
+  const markConversationRead = (id: string) => setConversations((current) => current.some((item) => item.id === id && item.unread) ? current.map((item) => item.id === id ? { ...item, unread: 0 } : item) : current);
+
   const startConversation = (person: string, group: string) => {
     const existing = conversations.find((conversation) => conversation.person === person && conversation.group === group);
     if (existing) return existing.blocked ? '' : existing.id;
@@ -437,7 +440,7 @@ export function CommunityProvider({ children }: PropsWithChildren) {
       emailNotifications, pushNotifications, availableTags, setSelectedGroupId, addListing,
       updateListing,
       beginResponse, confirmResponse, cancelResponse, queuePositionFor, acceptNextResponse, completeListing, reactivateListing, deleteListing,
-      sendOfferMessage, startConversation, markNotificationsRead, deleteNotifications,
+      sendOfferMessage, markConversationRead, startConversation, markNotificationsRead, deleteNotifications,
       createGroup, joinByInviteCode, setGroupInviteMode, updateProfile,
       updateNotificationPreferences, sendMessage, blockedPeople, blockPerson, unblockPerson,
     }}>

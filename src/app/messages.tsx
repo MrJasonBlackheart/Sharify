@@ -1,5 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -13,7 +13,7 @@ import { useCommunity, type Conversation } from '@/state/community-context';
 
 export default function MessagesScreen() {
   const {
-    conversations, sendMessage, confirmResponse, cancelResponse, queuePositionFor,
+    conversations, sendMessage, markConversationRead, confirmResponse, cancelResponse, queuePositionFor,
   } = useCommunity();
   const { conversationId } = useLocalSearchParams<{ conversationId?: string }>();
   const isWide = useIsWideScreen();
@@ -26,6 +26,11 @@ export default function MessagesScreen() {
   }
   const active = conversations.find((conversation) => conversation.id === activeId) ?? (isWide ? conversations[0] : undefined);
   const visibleConversations = useMemo(() => conversations.filter((conversation) => !conversation.blocked), [conversations]);
+  const activeUnread = active?.unread ?? 0;
+  const activeIdNow = active?.id;
+  useEffect(() => {
+    if (activeIdNow && activeUnread) markConversationRead(activeIdNow);
+  }, [activeIdNow, activeUnread, markConversationRead]);
   const draft = active ? drafts[active.id] ?? active.pendingResponse?.draft ?? '' : '';
   const setDraft = (text: string) => active && setDrafts((current) => ({ ...current, [active.id]: text }));
   const submitMessage = () => {
@@ -46,7 +51,7 @@ export default function MessagesScreen() {
     <View style={[styles.inboxPane, isWide && styles.inboxWide]}>
       <ScrollView style={styles.inboxScroll} contentContainerStyle={styles.inboxContent}>
         {visibleConversations.map((conversation) => (
-          <Pressable key={conversation.id} onPress={() => selectConversation(conversation)} style={[styles.conversationRow, active?.id === conversation.id && styles.conversationSelected]}>
+          <Pressable key={conversation.id} onPress={() => selectConversation(conversation)} style={[styles.conversationRow, !!conversation.unread && styles.conversationUnread, active?.id === conversation.id && styles.conversationSelected]}>
             <PersonAvatarLink name={conversation.person} tone={conversation.id.endsWith('daniel') ? 'ochre' : 'mint'} />
             <View style={styles.conversationCopy}>
               <View style={styles.conversationHeading}><PersonLink name={conversation.person} style={styles.personName} showAvatar={false} /><GroupLink name={conversation.group} style={styles.groupName} /></View>
@@ -114,6 +119,7 @@ const styles = StyleSheet.create({
   inboxContent: { width: '100%', padding: 14, paddingBottom: 22 },
   inline: { flexDirection: 'row', gap: 4, flexWrap: 'wrap' },
   conversationRow: { minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 8, borderRadius: 5 },
+  conversationUnread: { backgroundColor: Palette.amberSoft },
   conversationSelected: { backgroundColor: Palette.greenSoft },
   conversationCopy: { flex: 1, minWidth: 0 },
   conversationHeading: { flexDirection: 'row', justifyContent: 'space-between', gap: 5 },
