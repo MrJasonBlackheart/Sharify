@@ -139,7 +139,9 @@ interface CommunityContextValue {
   updateProfile: (name: string) => void;
   updateNotificationPreferences: (email: boolean, push: boolean) => void;
   sendMessage: (conversationId: string, text: string) => void;
-  blockConversation: (conversationId: string) => void;
+  blockedPeople: string[];
+  blockPerson: (name: string) => void;
+  unblockPerson: (name: string) => void;
 }
 
 const initialGroups: Group[] = [
@@ -241,7 +243,9 @@ export function CommunityProvider({ children }: PropsWithChildren) {
     { id: 'n2', text: 'Your table saw offer has 2 people in line.', time: '24 min', read: false },
     { id: 'n3', text: 'Nico wants to connect about your soup request.', time: '1 hr', read: false, requestId: 'request-incoming' },
   ]);
-  const [conversations, setConversations] = useState(initialConversations);
+  const [rawConversations, setConversations] = useState(initialConversations);
+  const [blockedPeople, setBlockedPeople] = useState<string[]>([]);
+  const conversations = rawConversations.map((conversation) => ({ ...conversation, blocked: blockedPeople.includes(conversation.person) }));
   const [connectionRequests, setConnectionRequests] = useState<ConnectionRequest[]>([
     { id: 'request-incoming', title: 'A can of soup for tonight', owner: 'You', requester: 'Nico', direction: 'incoming', offerId: 'offer-soup', offerTitle: 'Soup and pantry staples' },
   ]);
@@ -318,7 +322,7 @@ export function CommunityProvider({ children }: PropsWithChildren) {
   // Opens (or reuses) the message thread with a pre-written draft; nothing is queued until it is sent.
   const beginResponse = (id: string) => {
     const listing = listings.find((item) => item.id === id);
-    if (!respondable(listing) || !listing || responsePositions[id]) return '';
+    if (!respondable(listing) || !listing || responsePositions[id] || blockedPeople.includes(listing.owner)) return '';
     const draft = `Hi ${listing.owner}, I'm interested in “${listing.title}”. Is it still available?`;
     const existing = conversations.find((conversation) => conversation.person === listing.owner && conversation.subject === listing.title);
     if (existing) {
@@ -447,7 +451,8 @@ export function CommunityProvider({ children }: PropsWithChildren) {
       ? { ...conversation, messages: [...conversation.messages, { id: `msg-${Date.now()}`, text: cleanText, mine: true, time: 'Now' }] }
       : conversation));
   };
-  const blockConversation = (conversationId: string) => setConversations((current) => current.map((conversation) => conversation.id === conversationId ? { ...conversation, blocked: true } : conversation));
+  const blockPerson = (name: string) => setBlockedPeople((current) => current.includes(name) ? current : [...current, name]);
+  const unblockPerson = (name: string) => setBlockedPeople((current) => current.filter((item) => item !== name));
 
   return (
     <CommunityContext.Provider value={{
@@ -457,7 +462,7 @@ export function CommunityProvider({ children }: PropsWithChildren) {
       beginResponse, confirmResponse, cancelResponse, queuePositionFor, acceptNextResponse, completeListing, reactivateListing, deleteListing,
       sendConnectionRequest, acceptConnectionRequest, startConversation, markNotificationsRead, deleteNotifications,
       createGroup, joinByInviteCode, setGroupInviteMode, updateProfile,
-      updateNotificationPreferences, sendMessage, blockConversation,
+      updateNotificationPreferences, sendMessage, blockedPeople, blockPerson, unblockPerson,
     }}>
       {children}
     </CommunityContext.Provider>

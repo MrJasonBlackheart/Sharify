@@ -9,7 +9,7 @@ import { navTitles } from '@/constants/navigation';
 import { useCommunity } from '@/state/community-context';
 
 export function AccountSheet({ visible, onClose, view = 'account' }: { visible: boolean; onClose: () => void; view?: 'account' | 'settings' }) {
-  const { displayName, emailNotifications, pushNotifications, updateProfile, avatarUri, setAvatarUri, updateNotificationPreferences, conversations, blockConversation } = useCommunity();
+  const { displayName, emailNotifications, pushNotifications, updateProfile, avatarUri, setAvatarUri, updateNotificationPreferences } = useCommunity();
   const [name, setName] = useState(displayName);
   const [email, setEmail] = useState(emailNotifications);
   const [push, setPush] = useState(pushNotifications);
@@ -67,13 +67,6 @@ export function AccountSheet({ visible, onClose, view = 'account' }: { visible: 
             <Text style={styles.label}>Display name</Text>
             <TextInput value={name} onChangeText={setName} placeholder="Name shown in groups" placeholderTextColor={Palette.muted} style={styles.input} maxLength={48} />
             <View style={styles.notice}><Text style={styles.noticeText}>No email, phone number, address, or exact location is collected by this prototype.</Text></View>
-            <SectionTitle title="Blocked members" detail="Blocked members cannot start a conversation with you." />
-            {conversations.filter((conversation) => !conversation.blocked).length ? conversations.filter((conversation) => !conversation.blocked).map((conversation) => (
-              <View style={styles.memberRow} key={conversation.id}>
-                <View style={styles.memberCopy}><Text style={styles.memberName}>{conversation.person}</Text><Text style={styles.memberGroup}>{conversation.group}</Text></View>
-                <Pressable onPress={() => blockConversation(conversation.id)} style={styles.blockButton}><Text style={styles.blockText}>Block</Text></Pressable>
-              </View>
-            )) : <Text style={styles.emptyText}>No active conversations to block.</Text>}
           </>}
           {saved && <Text style={styles.savedText}>Changes saved for this preview.</Text>}
           <View style={styles.actions}><ActionButton label="Done" onPress={close} tone="light" /><ActionButton label="Save changes" onPress={save} icon="check" /></View>
@@ -101,11 +94,6 @@ const styles = StyleSheet.create({
   preferenceTitle: { color: Palette.ink, fontSize: 13, fontWeight: '700' },
   preferenceNote: { color: Palette.muted, fontSize: 11, marginTop: 3, lineHeight: 15 },
   alwaysOn: { color: Palette.green, fontSize: 11, fontWeight: '800' },
-  memberRow: { minHeight: 53, flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: Palette.line },
-  memberCopy: { flex: 1 },
-  memberName: { color: Palette.ink, fontSize: 13, fontWeight: '700' },
-  memberGroup: { color: Palette.muted, fontSize: 11, marginTop: 3 },
-  blockButton: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 5, backgroundColor: Palette.coralSoft },
   blockText: { color: Palette.coral, fontSize: 11, fontWeight: '800' },
   emptyText: { color: Palette.muted, fontSize: 12 },
   savedText: { color: Palette.green, fontWeight: '700', fontSize: 12, marginTop: 6 },
