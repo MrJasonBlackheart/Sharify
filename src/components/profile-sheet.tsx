@@ -1,16 +1,17 @@
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { SectionTitle } from '@/components/app-controls';
+import { ActionButton, SectionTitle } from '@/components/app-controls';
 import { Avatar } from '@/components/person-link';
 import { GroupLink } from '@/components/group-link';
 import { Palette } from '@/constants/community-theme';
 import { getListingStatus, useCommunity } from '@/state/community-context';
 
 export function ProfileSheet({ name, onClose }: { name: string | null; onClose: () => void }) {
-  const { groups, listings, now } = useCommunity();
+  const { groups, listings, now, blockedPeople, blockPerson, unblockPerson } = useCommunity();
   const isActive = (status: string) => status !== 'completed' && status !== 'expired';
 
   const personName = name ?? '';
+  const isBlocked = blockedPeople.includes(personName);
   const sharedGroups = groups.filter((item) => item.memberNames.includes(personName));
   const personListings = listings.filter((listing) =>
     listing.owner === personName && isActive(getListingStatus(listing, now)) && listing.groupIds.some((id) => sharedGroups.some((item) => item.id === id)));
@@ -25,6 +26,7 @@ export function ProfileSheet({ name, onClose }: { name: string | null; onClose: 
         <ScrollView contentContainerStyle={styles.content}>
           <>
             <View style={styles.identity}><Avatar name={personName} size={64} /><Text style={styles.identityName}>{personName}</Text></View>
+            <ActionButton label={isBlocked ? 'Unblock this person' : 'Block this person'} onPress={() => (isBlocked ? unblockPerson(personName) : blockPerson(personName))} tone="light" small />
             <SectionTitle title="Groups you share" />
             {sharedGroups.length ? sharedGroups.map((item) => (
               <View key={item.id} style={styles.row}><View style={[styles.dot, { backgroundColor: item.color }]} /><GroupLink id={item.id} style={styles.rowText} /></View>
