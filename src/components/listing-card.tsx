@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ActionButton, Card, StatusLabel, Tag } from '@/components/app-controls';
@@ -9,7 +10,7 @@ import { getListingStatus, useCommunity, type Listing } from '@/state/community-
 
 const offerLabel = { give: 'Give away', lend: 'Lend', swap: 'Swap', service: 'Service / resource' } as const;
 
-export function ListingCard({ listing, onEdit, onComplete, onReactivate, onRespond, onViewMessage, onConnect, queuedPosition, readOnly = false }: {
+export function ListingCard({ listing, onEdit, onComplete, onReactivate, onRespond, onViewMessage, onConnect, queuedPosition, readOnly = false, children }: {
   listing: Listing;
   onEdit?: () => void;
   onComplete?: () => void;
@@ -19,6 +20,7 @@ export function ListingCard({ listing, onEdit, onComplete, onReactivate, onRespo
   onConnect?: () => void;
   queuedPosition?: number;
   readOnly?: boolean;
+  children?: ReactNode;
 }) {
   const { groups, now } = useCommunity();
   const status = getListingStatus(listing, now);
@@ -78,6 +80,7 @@ export function ListingCard({ listing, onEdit, onComplete, onReactivate, onRespo
           </View>
         </View>
       </View>
+      {children}
     </Card>
   );
 }
