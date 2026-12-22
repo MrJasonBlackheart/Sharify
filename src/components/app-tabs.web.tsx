@@ -18,7 +18,7 @@ import { useCommunity } from '@/state/community-context';
 const tabIcons = {
   listings: { ios: 'square.grid.2x2', android: 'dashboard', web: 'dashboard' },
   activity: { ios: 'person.2', android: 'groups', web: 'groups' },
-  conversations: { ios: 'bubble.left.and.bubble.right', android: 'chat', web: 'chat' },
+  messages: { ios: 'bubble.left.and.bubble.right', android: 'chat', web: 'chat' },
 } as const;
 type TabName = keyof typeof tabIcons;
 
@@ -39,8 +39,8 @@ export default function AppTabs() {
           <TabTrigger name="activity" href="/explore" asChild>
             <TabButton icon="activity" wide={wide}>{navTitles.groups}</TabButton>
           </TabTrigger>
-          <TabTrigger name="conversations" href="/conversations" asChild>
-            <TabButton icon="conversations" wide={wide}>{navTitles.conversations}</TabButton>
+          <TabTrigger name="messages" href="/messages" asChild>
+            <TabButton icon="messages" wide={wide}>{navTitles.messages}</TabButton>
           </TabTrigger>
           <View style={wide ? styles.sidebarActions : styles.compactActions}>
             <NavAction label={navTitles.notifications} icon="bell" badge={unread} onPress={openNotifications} wide={wide} />

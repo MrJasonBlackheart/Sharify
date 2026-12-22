@@ -9,12 +9,13 @@ import { getListingStatus, useCommunity, type Listing } from '@/state/community-
 
 const offerLabel = { give: 'Give away', lend: 'Lend', swap: 'Swap', service: 'Service / resource' } as const;
 
-export function ListingCard({ listing, onEdit, onComplete, onReactivate, onRespond, onConnect, queuedPosition, readOnly = false }: {
+export function ListingCard({ listing, onEdit, onComplete, onReactivate, onRespond, onViewMessage, onConnect, queuedPosition, readOnly = false }: {
   listing: Listing;
   onEdit?: () => void;
   onComplete?: () => void;
   onReactivate?: () => void;
   onRespond?: () => void;
+  onViewMessage?: () => void;
   onConnect?: () => void;
   queuedPosition?: number;
   readOnly?: boolean;
@@ -73,7 +74,7 @@ export function ListingCard({ listing, onEdit, onComplete, onReactivate, onRespo
                 <ActionButton label={status === 'pending' ? 'Accept next' : 'Mark completed'} onPress={onComplete ?? (() => {})} tone="light" small icon="check" disabled={status === 'pending' && !listing.responders?.length} />
               )}
               <ActionButton label="Edit" onPress={onEdit ?? (() => {})} tone="light" small icon="edit" />
-            </> : !listing.isMine && listing.kind === 'offer' ? <ActionButton label={queuedPosition ? 'In line' : 'Respond'} onPress={onRespond ?? (() => {})} tone="dark" small icon="message" disabled={!!queuedPosition || listing.status === 'completed'} /> : !listing.isMine && onConnect ? <ActionButton label="Connect an offer" onPress={onConnect} tone="dark" small icon="message" /> : null}
+            </> : !listing.isMine && listing.kind === 'offer' ? <ActionButton label={queuedPosition ? 'View message' : 'Respond'} onPress={(queuedPosition ? onViewMessage : onRespond) ?? (() => {})} tone="dark" small icon="message" disabled={!queuedPosition && listing.status === 'completed'} /> : !listing.isMine && onConnect ? <ActionButton label="Connect an offer" onPress={onConnect} tone="dark" small icon="message" /> : null}
           </View>
         </View>
       </View>

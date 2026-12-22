@@ -1,29 +1,45 @@
+import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ActionButton, AppHeader, SectionTitle } from '@/components/app-controls';
+import { GroupLink } from '@/components/group-link';
 import { PersonAvatarLink, PersonLink } from '@/components/person-link';
 import { Palette } from '@/constants/community-theme';
 import { navTitles } from '@/constants/navigation';
 import { useIsWideScreen } from '@/hooks/use-is-wide-screen';
 import { useCommunity, type Conversation } from '@/state/community-context';
 
-export default function ConversationsScreen() {
+export default function MessagesScreen() {
   const {
-    conversations, connectionRequests, sendMessage, acceptConnectionRequest,
+    conversations, connectionRequests, sendMessage, acceptConnectionRequest, confirmResponse, cancelResponse, queuePositionFor,
   } = useCommunity();
+  const { conversationId } = useLocalSearchParams<{ conversationId?: string }>();
   const isWide = useIsWideScreen();
   const [activeId, setActiveId] = useState('');
-  const [draft, setDraft] = useState('');
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [openedFromLink, setOpenedFromLink] = useState('');
+  if (conversationId && conversationId !== openedFromLink) {
+    setOpenedFromLink(conversationId);
+    setActiveId(conversationId);
+  }
   const active = conversations.find((conversation) => conversation.id === activeId) ?? (isWide ? conversations[0] : undefined);
   const visibleConversations = useMemo(() => conversations.filter((conversation) => !conversation.blocked), [conversations]);
   const pendingIncoming = connectionRequests.filter((request) => request.direction === 'incoming');
   const pendingOutgoing = connectionRequests.filter((request) => request.direction === 'outgoing');
+  const draft = active ? drafts[active.id] ?? active.pendingResponse?.draft ?? '' : '';
+  const setDraft = (text: string) => active && setDrafts((current) => ({ ...current, [active.id]: text }));
   const submitMessage = () => {
     if (!active || active.blocked || !draft.trim()) return;
-    sendMessage(active.id, draft);
+    if (active.pendingResponse) confirmResponse(active.id, draft);
+    else sendMessage(active.id, draft);
     setDraft('');
+  };
+  const cancelDraft = () => {
+    if (!active) return;
+    cancelResponse(active.id);
+    setActiveId('');
   };
 
   const selectConversation = (conversation: Conversation) => setActiveId(conversation.id);
@@ -44,14 +60,14 @@ export default function ConversationsScreen() {
           <Pressable key={conversation.id} onPress={() => selectConversation(conversation)} style={[styles.conversationRow, active?.id === conversation.id && styles.conversationSelected]}>
             <PersonAvatarLink name={conversation.person} tone={conversation.id.endsWith('daniel') ? 'ochre' : 'mint'} />
             <View style={styles.conversationCopy}>
-              <View style={styles.conversationHeading}><PersonLink name={conversation.person} style={styles.personName} /><Text style={styles.groupName}>{conversation.group}</Text></View>
+              <View style={styles.conversationHeading}><PersonLink name={conversation.person} style={styles.personName} showAvatar={false} /><GroupLink name={conversation.group} style={styles.groupName} /></View>
               <Text style={styles.subject} numberOfLines={1}>{conversation.subject}</Text>
               <Text style={styles.preview} numberOfLines={1}>{conversation.messages.at(-1)?.text ?? 'Start the conversation'}</Text>
             </View>
             {!!conversation.unread && <View style={styles.unreadDot}><Text style={styles.unreadText}>{conversation.unread}</Text></View>}
           </Pressable>
         ))}
-        {!visibleConversations.length && <Text style={styles.emptyText}>No conversations yet.</Text>}
+        {!visibleConversations.length && <Text style={styles.emptyText}>No messages yet.</Text>}
       </ScrollView>
     </View>
   );
@@ -62,17 +78,19 @@ export default function ConversationsScreen() {
         <View style={styles.threadIdentity}>
           {!isWide && <Pressable onPress={() => setActiveId('')} style={styles.backButton}><Text style={styles.backText}>Back</Text></Pressable>}
           <PersonAvatarLink name={active.person} />
-          <View style={styles.threadNames}><PersonLink name={active.person} style={styles.threadPerson} /><Text style={styles.threadMeta}>{active.group} · {active.subject}</Text></View>
+          <View style={styles.threadNames}><PersonLink name={active.person} style={styles.threadPerson} showAvatar={false} /><View style={styles.inline}><GroupLink name={active.group} style={styles.threadMeta} /><Text style={styles.threadMeta}> · {active.subject}</Text></View></View>
         </View>
       </View>
       <ScrollView style={styles.messages} contentContainerStyle={styles.messageList}>
-        {!active.messages.length && <Text style={styles.startPrompt}>Start with what you need to coordinate. No contact details are required here.</Text>}
+        {!!active.pendingResponse && <View style={styles.queueNotice}><Text style={styles.queueNoticeText}>You will be #{queuePositionFor(active.listingId ?? '')} in line for “{active.subject}” once you send this message. Edit it, send it, or cancel to stay out of the line.</Text></View>}
+        {!active.messages.length && !active.pendingResponse && <Text style={styles.startPrompt}>Start with what you need to coordinate. No contact details are required here.</Text>}
         {active.messages.map((message) => <View key={message.id} style={[styles.messageRow, message.mine && styles.messageMine]}>
           <View style={[styles.bubble, message.mine ? styles.bubbleMine : styles.bubbleOther]}><Text style={[styles.messageText, message.mine && styles.messageTextMine]}>{message.text}</Text><Text style={[styles.messageTime, message.mine && styles.messageTimeMine]}>{message.time}</Text></View>
         </View>)}
       </ScrollView>
       {active.blocked ? <View style={styles.blockedNotice}><Text style={styles.blockedNoticeText}>This member is blocked. Messaging is disabled.</Text></View> : <View style={styles.composer}>
         <TextInput value={draft} onChangeText={setDraft} placeholder="Write a message" placeholderTextColor={Palette.muted} style={styles.messageInput} onSubmitEditing={submitMessage} returnKeyType="send" />
+        {active.pendingResponse && <ActionButton label="Cancel" onPress={cancelDraft} tone="light" />}
         <ActionButton label="Send" onPress={submitMessage} icon="send" tone="dark" disabled={!draft.trim()} />
       </View>}
     </View>
@@ -84,7 +102,7 @@ export default function ConversationsScreen() {
     <>
       <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
         <View style={styles.page}>
-          <AppHeader title={navTitles.conversations} />
+          <AppHeader title={navTitles.messages} />
           <View style={[styles.workspace, isWide && styles.workspaceWide]}>
             {(!activeId || isWide) && inbox}
             {(activeId || isWide) && thread}
@@ -142,6 +160,8 @@ const styles = StyleSheet.create({
   messageTextMine: { color: Palette.white },
   messageTime: { color: Palette.muted, fontSize: 9, marginTop: 4, alignSelf: 'flex-end' },
   messageTimeMine: { color: '#d9e8dd' },
+  queueNotice: { padding: 12, borderRadius: 6, backgroundColor: Palette.amberSoft },
+  queueNoticeText: { color: Palette.ink, fontSize: 12, lineHeight: 17, fontWeight: '700' },
   startPrompt: { alignSelf: 'center', maxWidth: 260, textAlign: 'center', color: Palette.muted, fontSize: 11, lineHeight: 17, marginVertical: 28 },
   composer: { flexDirection: 'row', gap: 8, padding: 10, alignItems: 'center' },
   messageInput: { flex: 1, minHeight: 40, borderWidth: 0, borderRadius: 6, backgroundColor: '#edf0e9', color: Palette.ink, paddingHorizontal: 11, fontSize: 12 },

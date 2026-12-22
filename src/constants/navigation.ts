@@ -2,7 +2,7 @@
 export const navTitles = {
   listings: 'Your Listings',
   groups: 'Groups',
-  conversations: 'Conversations',
+  messages: 'Messages',
   notifications: 'Notifications',
   profile: 'Profile',
   settings: 'Settings',

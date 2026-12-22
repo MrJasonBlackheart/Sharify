@@ -64,6 +64,8 @@ export interface Conversation {
   unread: number;
   blocked: boolean;
   messages: ChatMessage[];
+  listingId?: string;
+  pendingResponse?: { draft: string };
 }
 
 export interface ConnectionRequest {
@@ -110,13 +112,18 @@ interface CommunityContextValue {
   now: number;
   selectedGroupId: string;
   displayName: string;
+  avatarUri?: string;
+  setAvatarUri: (uri?: string) => void;
   emailNotifications: boolean;
   pushNotifications: boolean;
   availableTags: (groupIds: string[]) => string[];
   setSelectedGroupId: (id: string) => void;
   addListing: (listing: NewListing) => void;
   updateListing: (id: string, listing: NewListing) => void;
-  respondToListing: (id: string) => number;
+  beginResponse: (listingId: string) => string;
+  confirmResponse: (conversationId: string, text: string) => void;
+  cancelResponse: (conversationId: string) => void;
+  queuePositionFor: (listingId: string) => number;
   acceptNextResponse: (id: string) => void;
   completeListing: (id: string) => void;
   reactivateListing: (id: string) => void;
@@ -125,6 +132,7 @@ interface CommunityContextValue {
   acceptConnectionRequest: (requestId: string) => void;
   startConversation: (person: string, group: string) => string;
   markNotificationsRead: () => void;
+  deleteNotifications: (ids: string[]) => void;
   createGroup: (name: string, canInvite: boolean) => void;
   joinByInviteCode: (code: string) => boolean;
   setGroupInviteMode: (id: string, canInvite: boolean) => void;
@@ -240,6 +248,7 @@ export function CommunityProvider({ children }: PropsWithChildren) {
   const [responsePositions, setResponsePositions] = useState<Record<string, number>>({});
   const [selectedGroupId, setSelectedGroupId] = useState('all');
   const [displayName, setDisplayName] = useState('Jamie Rivera');
+  const [avatarUri, setAvatarUri] = useState<string | undefined>();
   const [emailNotifications, setEmailNotifications] = useState(false);
   const [pushNotifications, setPushNotifications] = useState(true);
 
@@ -299,28 +308,54 @@ export function CommunityProvider({ children }: PropsWithChildren) {
       : listing));
   };
 
-  const respondToListing = (id: string) => {
+  const respondable = (listing?: Listing) => !!listing && !listing.isMine && listing.kind === 'offer'
+    && !['completed', 'expired'].includes(getListingStatus(listing, now));
+  const queuePositionFor = (listingId: string) => {
+    const listing = listings.find((item) => item.id === listingId);
+    return listing ? (listing.responses ?? 0) + 1 : 0;
+  };
+
+  // Opens (or reuses) the message thread with a pre-written draft; nothing is queued until it is sent.
+  const beginResponse = (id: string) => {
     const listing = listings.find((item) => item.id === id);
-    if (!listing || getListingStatus(listing, now) === 'expired' || getListingStatus(listing, now) === 'completed') return 0;
-    const position = (listing?.responses ?? 0) + 1;
-    setResponsePositions((current) => ({ ...current, [id]: position }));
-    setListings((current) => current.map((item) => item.id === id
+    if (!respondable(listing) || !listing || responsePositions[id]) return '';
+    const draft = `Hi ${listing.owner}, I'm interested in “${listing.title}”. Is it still available?`;
+    const existing = conversations.find((conversation) => conversation.person === listing.owner && conversation.subject === listing.title);
+    if (existing) {
+      setConversations((current) => current.map((conversation) => conversation.id === existing.id
+        ? { ...conversation, listingId: id, pendingResponse: { draft } } : conversation));
+      return existing.id;
+    }
+    const conversationId = `chat-response-${id}`;
+    const groupName = groups.find((group) => listing.groupIds.includes(group.id))?.name ?? 'Shared group';
+    setConversations((current) => [{
+      id: conversationId, person: listing.owner, group: groupName, subject: listing.title,
+      unread: 0, blocked: false, messages: [], listingId: id, pendingResponse: { draft },
+    }, ...current]);
+    return conversationId;
+  };
+
+  const confirmResponse = (conversationId: string, text: string) => {
+    const cleanText = text.trim();
+    const conversation = conversations.find((item) => item.id === conversationId);
+    const listing = listings.find((item) => item.id === conversation?.listingId);
+    if (!cleanText || !conversation?.pendingResponse || !listing || !respondable(listing) || responsePositions[listing.id]) return;
+    const position = listing.responses + 1;
+    setResponsePositions((current) => ({ ...current, [listing.id]: position }));
+    setListings((current) => current.map((item) => item.id === listing.id
       ? { ...item, status: 'pending', responses: item.responses + 1, responders: [...(item.responders ?? []), 'You'] }
       : item));
-    const groupName = groups.find((group) => listing.groupIds.includes(group.id))?.name ?? 'Shared group';
-    if (!conversations.some((conversation) => conversation.person === listing.owner && conversation.subject === listing.title)) {
-      setConversations((current) => [{
-        id: `chat-response-${id}`,
-        person: listing.owner,
-        group: groupName,
-        subject: listing.title,
-        unread: 0,
-        blocked: false,
-        messages: [{ id: `reply-${Date.now()}`, text: `I'm interested in “${listing.title}”.`, mine: true, time: 'Now' }],
-      }, ...current]);
-    }
-    addNotice(`You are #${position} in line for “${listing.title}”. A conversation is ready.`);
-    return position;
+    setConversations((current) => current.map((item) => item.id === conversationId
+      ? { ...item, pendingResponse: undefined, messages: [...item.messages, { id: `msg-${Date.now()}`, text: cleanText, mine: true, time: 'Now' }] }
+      : item));
+    addNotice(`You are #${position} in line for “${listing.title}”.`);
+  };
+
+  const cancelResponse = (conversationId: string) => {
+    setConversations((current) => current.flatMap((item) => {
+      if (item.id !== conversationId) return [item];
+      return item.messages.length ? [{ ...item, pendingResponse: undefined }] : [];
+    }));
   };
 
   const acceptNextResponse = (id: string) => {
@@ -383,6 +418,7 @@ export function CommunityProvider({ children }: PropsWithChildren) {
   };
 
   const markNotificationsRead = () => setNotifications((current) => current.map((item) => ({ ...item, read: true })));
+  const deleteNotifications = (ids: string[]) => setNotifications((current) => current.filter((item) => !ids.includes(item.id)));
   const createGroup = (name: string, canInvite: boolean) => {
     const cleanName = name.trim();
     if (!cleanName) return;
@@ -415,11 +451,11 @@ export function CommunityProvider({ children }: PropsWithChildren) {
 
   return (
     <CommunityContext.Provider value={{
-      groups, listings, notifications, conversations, connectionRequests, responsePositions, now, selectedGroupId, displayName,
+      groups, listings, notifications, conversations, connectionRequests, responsePositions, now, selectedGroupId, displayName, avatarUri, setAvatarUri,
       emailNotifications, pushNotifications, availableTags, setSelectedGroupId, addListing,
       updateListing,
-      respondToListing, acceptNextResponse, completeListing, reactivateListing, deleteListing,
-      sendConnectionRequest, acceptConnectionRequest, startConversation, markNotificationsRead,
+      beginResponse, confirmResponse, cancelResponse, queuePositionFor, acceptNextResponse, completeListing, reactivateListing, deleteListing,
+      sendConnectionRequest, acceptConnectionRequest, startConversation, markNotificationsRead, deleteNotifications,
       createGroup, joinByInviteCode, setGroupInviteMode, updateProfile,
       updateNotificationPreferences, sendMessage, blockConversation,
     }}>
