@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { ActionButton, AppHeader, SectionTitle } from '@/components/app-controls';
+import { ActionButton, AppHeader } from '@/components/app-controls';
 import { GroupLink } from '@/components/group-link';
 import { PersonAvatarLink, PersonLink } from '@/components/person-link';
 import { Palette } from '@/constants/community-theme';
@@ -45,7 +45,6 @@ export default function MessagesScreen() {
   const inbox = (
     <View style={[styles.inboxPane, isWide && styles.inboxWide]}>
       <ScrollView style={styles.inboxScroll} contentContainerStyle={styles.inboxContent}>
-        <SectionTitle title="Messages" />
         {visibleConversations.map((conversation) => (
           <Pressable key={conversation.id} onPress={() => selectConversation(conversation)} style={[styles.conversationRow, active?.id === conversation.id && styles.conversationSelected]}>
             <PersonAvatarLink name={conversation.person} tone={conversation.id.endsWith('daniel') ? 'ochre' : 'mint'} />
