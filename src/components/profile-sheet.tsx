@@ -68,7 +68,6 @@ export function ProfileSheet({ target, onClose, onNavigate, onNavigateGroup }: {
               </Pressable>
             ))}
             {group.members > group.memberNames.length && <Text style={styles.muted}>and {group.members - group.memberNames.length} more members</Text>}
-            <Text style={styles.footnote}>Groups are private and joinable only by invitation. Details are fictional and reset when the prototype restarts.</Text>
           </>}
         </ScrollView>
       </View>
