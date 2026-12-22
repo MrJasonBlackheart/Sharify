@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -49,10 +50,19 @@ export function NotificationSheet({ visible, onClose }: { visible: boolean; onCl
                   {selected.includes(notification.id) && <Text style={styles.checkMark}>✓</Text>}
                 </Pressable>
                 <View style={styles.notificationMark}><Text style={styles.markText}>•</Text></View>
-                <View style={styles.notificationBody}>
+                <Pressable
+                  disabled={!notification.listingId}
+                  onPress={() => {
+                    onClose();
+                    router.navigate({ pathname: '/explore/listing/[id]', params: { id: notification.listingId! } });
+                  }}
+                  accessibilityRole={notification.listingId ? 'link' : undefined}
+                  accessibilityLabel={notification.listingId ? `Open listing: ${notification.text}` : undefined}
+                  style={styles.notificationBody}
+                >
                   <Text style={styles.notificationText}>{notification.text}</Text>
                   <Text style={styles.notificationTime}>{notification.time}</Text>
-                </View>
+                </Pressable>
               </View>
             );
           })}

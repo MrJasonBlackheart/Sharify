@@ -46,6 +46,7 @@ export interface AppNotification {
   text: string;
   time: string;
   read: boolean;
+  listingId?: string;
 }
 
 export interface ChatMessage {
@@ -227,9 +228,9 @@ export function CommunityProvider({ children }: PropsWithChildren) {
   const [groups, setGroups] = useState(initialGroups);
   const [listings, setListings] = useState(initialListings);
   const [notifications, setNotifications] = useState<AppNotification[]>([
-    { id: 'n1', text: 'A new offer matches your request for soup.', time: 'Just now', read: false },
-    { id: 'n2', text: 'Your table saw offer has 2 people in line.', time: '24 min', read: false },
-    { id: 'n3', text: 'Nico sent you a message about your soup request.', time: '1 hr', read: false },
+    { id: 'n1', text: 'A new offer matches your request for soup.', time: 'Just now', read: false, listingId: 'offer-soup' },
+    { id: 'n2', text: 'Your table saw offer has 2 people in line.', time: '24 min', read: false, listingId: 'offer-saw' },
+    { id: 'n3', text: 'Nico sent you a message about your soup request.', time: '1 hr', read: false, listingId: 'wish-soup' },
   ]);
   const [rawConversations, setConversations] = useState(initialConversations);
   const [blockedPeople, setBlockedPeople] = useState<string[]>([]);
@@ -257,12 +258,13 @@ export function CommunityProvider({ children }: PropsWithChildren) {
     return [...new Set([...builtInTags, ...groupTags])].sort((a, b) => a.localeCompare(b));
   };
 
-  const addNotice = (text: string) => {
+  const addNotice = (text: string, listingId?: string) => {
     setNotifications((current) => [{
       id: `notice-${Date.now()}-${Math.random()}`,
       text,
       time: 'Just now',
       read: false,
+      listingId,
     }, ...current]);
   };
 
@@ -286,7 +288,7 @@ export function CommunityProvider({ children }: PropsWithChildren) {
     related.forEach((listing) => {
       addNotice(created.kind === 'offer'
         ? `Your offer may match ${listing.owner}'s request: ${listing.title}.`
-        : `A new offer may match your request: ${created.title}.`);
+        : `A new offer may match your request: ${created.title}.`, created.kind === 'offer' ? listing.id : created.id);
     });
   };
 
@@ -336,7 +338,7 @@ export function CommunityProvider({ children }: PropsWithChildren) {
     setConversations((current) => current.map((item) => item.id === conversationId
       ? { ...item, pendingResponse: undefined, messages: [...item.messages, { id: `msg-${Date.now()}`, text: cleanText, mine: true, time: 'Now' }] }
       : item));
-    addNotice(`You are #${position} in line for “${listing.title}”.`);
+    addNotice(`You are #${position} in line for “${listing.title}”.`, listing.id);
   };
 
   const cancelResponse = (conversationId: string) => {
@@ -356,7 +358,7 @@ export function CommunityProvider({ children }: PropsWithChildren) {
       : item));
     addNotice(isComplete
       ? `“${listing.title}” is complete and no longer appears in the group feed.`
-      : `One recipient accepted for “${listing.title}”. ${listing.quantity - acceptedCount} place(s) remain.`);
+      : `One recipient accepted for “${listing.title}”. ${listing.quantity - acceptedCount} place(s) remain.`, id);
   };
 
   const completeListing = (id: string) => setListings((current) => current.map((item) => item.id === id ? { ...item, status: 'completed' } : item));
@@ -380,7 +382,7 @@ export function CommunityProvider({ children }: PropsWithChildren) {
       blocked: false,
       messages: [{ id: `${id}-1`, text: `Hi! I may be able to help with “${wish.title}”${offer ? ` using “${offer.title}”` : ''}.`, mine: true, time: 'Just now' }],
     }, ...current]);
-    addNotice(`Message sent about “${wish.title}”.`);
+    addNotice(`Message sent about “${wish.title}”.`, wish.id);
   };
 
   const markConversationRead = (id: string) => setConversations((current) => current.some((item) => item.id === id && item.unread) ? current.map((item) => item.id === id ? { ...item, unread: 0 } : item) : current);
