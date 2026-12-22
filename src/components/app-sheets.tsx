@@ -5,6 +5,7 @@ import { NotificationSheet } from '@/components/notification-sheet';
 import { router } from 'expo-router';
 
 import { ProfileSheet } from '@/components/profile-sheet';
+import { useCommunity } from '@/state/community-context';
 
 interface AppSheetsValue {
   openNotifications: () => void;
@@ -20,6 +21,7 @@ export function AppSheetsProvider({ children }: PropsWithChildren) {
   const [notificationsVisible, setNotificationsVisible] = useState(false);
   const [accountVisible, setAccountVisible] = useState(false);
   const [settingsVisible, setSettingsVisible] = useState(false);
+  const { setSelectedGroupId } = useCommunity();
   const [target, setTarget] = useState<string | null>(null);
 
   const value = useMemo<AppSheetsValue>(() => ({
@@ -29,9 +31,10 @@ export function AppSheetsProvider({ children }: PropsWithChildren) {
     openPerson: (name) => (name === 'You' ? setAccountVisible(true) : setTarget(name)),
     openGroup: (id) => {
       setTarget(null);
-      router.navigate({ pathname: '/explore/[id]', params: { id } });
+      setSelectedGroupId(id);
+      router.navigate('/explore');
     },
-  }), []);
+  }), [setSelectedGroupId]);
 
   return (
     <AppSheetsContext.Provider value={value}>

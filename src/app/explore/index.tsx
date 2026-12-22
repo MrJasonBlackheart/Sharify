@@ -12,8 +12,10 @@ import { getListingStatus, useCommunity, type Listing } from '@/state/community-
 export default function ActivityScreen() {
   const {
     groups, listings, conversations, now, selectedGroupId, setSelectedGroupId, responsePositions,
-    beginResponse, sendOfferMessage,
+    beginResponse, sendOfferMessage, displayName,
   } = useCommunity();
+  const group = groups.find((item) => item.id === selectedGroupId);
+  const label = (name: string) => (name === 'You' ? `${displayName} (you)` : name);
   const [groupManagerVisible, setGroupManagerVisible] = useState(false);
   const [connectingWish, setConnectingWish] = useState<Listing | null>(null);
   const [notice, setNotice] = useState('');
@@ -54,9 +56,21 @@ export default function ActivityScreen() {
             <Pressable onPress={() => setSelectedGroupId('all')} style={[styles.groupChoice, selectedGroupId === 'all' && styles.groupChoiceSelected]}><Text style={[styles.groupChoiceText, selectedGroupId === 'all' && styles.groupChoiceTextSelected]}>All groups</Text></Pressable>
             {groups.map((group) => <Pressable key={group.id} onPress={() => setSelectedGroupId(group.id)} style={[styles.groupChoice, selectedGroupId === group.id && styles.groupChoiceSelected]}><View style={[styles.groupDot, { backgroundColor: group.color }]} /><Text style={[styles.groupChoiceText, selectedGroupId === group.id && styles.groupChoiceTextSelected]}>{group.name}</Text></Pressable>)}
           </ScrollView>
-          {selectedGroupId !== 'all' && <ActionButton label="Group page" icon="profile" onPress={() => router.navigate({ pathname: '/explore/[id]', params: { id: selectedGroupId } })} tone="light" small />}
           <ActionButton label="Manage groups" icon="edit" onPress={() => setGroupManagerVisible(true)} tone="light" small />
         </View>
+
+        {group && <>
+          <View style={styles.identity}>
+            <View style={[styles.groupMark, { backgroundColor: group.color }]}><Text style={styles.groupInitial}>{group.name.slice(0, 1)}</Text></View>
+            <Text style={styles.description}>{group.description}</Text>
+          </View>
+          <View style={styles.facts}>
+            <Text style={styles.fact}>Started by <Text style={styles.factStrong}>{label(group.creator)}</Text></Text>
+            <Text style={styles.fact}>{group.members} {group.members === 1 ? 'member' : 'members'}{' · '}<Text onPress={() => router.navigate({ pathname: '/explore/members/[id]', params: { id: group.id } })} accessibilityRole="link" style={styles.seeAll}>See all</Text></Text>
+            <Text style={styles.fact}>{group.canInvite ? 'Any member can invite' : 'Only the creator invites'}</Text>
+            <Text style={styles.fact}>{feed.length} active {feed.length === 1 ? 'listing' : 'listings'}</Text>
+          </View>
+        </>}
 
         {notice ? <Pressable onPress={() => setNotice('')} style={styles.notice}><Text style={styles.noticeText}>{notice}</Text><Text style={styles.dismiss}>x</Text></Pressable> : null}
         {feed.map((listing) => (
@@ -102,6 +116,14 @@ const styles = StyleSheet.create({
   groupDot: { width: 8, height: 8, borderRadius: 4 },
   groupChoiceText: { color: Palette.muted, fontSize: 11, fontWeight: '700' },
   groupChoiceTextSelected: { color: Palette.white },
+  identity: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 10 },
+  groupMark: { width: 56, height: 56, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  groupInitial: { color: Palette.white, fontFamily: 'Georgia', fontSize: 28 },
+  description: { flex: 1, color: Palette.muted, fontSize: 13, lineHeight: 19 },
+  facts: { gap: 5, padding: 12, borderRadius: 6, backgroundColor: Palette.greenSoft, marginBottom: 12 },
+  fact: { color: Palette.ink, fontSize: 12 },
+  factStrong: { fontWeight: '800' },
+  seeAll: { color: Palette.green, fontWeight: '800', textDecorationLine: 'underline' },
   notice: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 11, backgroundColor: Palette.greenSoft, borderRadius: 5, marginBottom: 8 },
   noticeText: { flex: 1, color: Palette.green, fontWeight: '700', fontSize: 11, lineHeight: 16 },
   dismiss: { color: Palette.muted, fontWeight: '800' },
