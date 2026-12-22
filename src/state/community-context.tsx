@@ -46,7 +46,6 @@ export interface AppNotification {
   text: string;
   time: string;
   read: boolean;
-  requestId?: string;
 }
 
 export interface ChatMessage {
@@ -66,16 +65,6 @@ export interface Conversation {
   messages: ChatMessage[];
   listingId?: string;
   pendingResponse?: { draft: string };
-}
-
-export interface ConnectionRequest {
-  id: string;
-  title: string;
-  owner: string;
-  requester: string;
-  direction: 'incoming' | 'outgoing';
-  offerId?: string;
-  offerTitle?: string;
 }
 
 export interface NewListing {
@@ -107,7 +96,6 @@ interface CommunityContextValue {
   listings: Listing[];
   notifications: AppNotification[];
   conversations: Conversation[];
-  connectionRequests: ConnectionRequest[];
   responsePositions: Record<string, number>;
   now: number;
   selectedGroupId: string;
@@ -128,8 +116,7 @@ interface CommunityContextValue {
   completeListing: (id: string) => void;
   reactivateListing: (id: string) => void;
   deleteListing: (id: string) => void;
-  sendConnectionRequest: (wishId: string, offerId?: string) => void;
-  acceptConnectionRequest: (requestId: string) => void;
+  sendOfferMessage: (wishId: string, offerId?: string) => void;
   startConversation: (person: string, group: string) => string;
   markNotificationsRead: () => void;
   deleteNotifications: (ids: string[]) => void;
@@ -241,14 +228,11 @@ export function CommunityProvider({ children }: PropsWithChildren) {
   const [notifications, setNotifications] = useState<AppNotification[]>([
     { id: 'n1', text: 'A new offer matches your request for soup.', time: 'Just now', read: false },
     { id: 'n2', text: 'Your table saw offer has 2 people in line.', time: '24 min', read: false },
-    { id: 'n3', text: 'Nico wants to connect about your soup request.', time: '1 hr', read: false, requestId: 'request-incoming' },
+    { id: 'n3', text: 'Nico sent you a message about your soup request.', time: '1 hr', read: false },
   ]);
   const [rawConversations, setConversations] = useState(initialConversations);
   const [blockedPeople, setBlockedPeople] = useState<string[]>([]);
   const conversations = rawConversations.map((conversation) => ({ ...conversation, blocked: blockedPeople.includes(conversation.person) }));
-  const [connectionRequests, setConnectionRequests] = useState<ConnectionRequest[]>([
-    { id: 'request-incoming', title: 'A can of soup for tonight', owner: 'You', requester: 'Nico', direction: 'incoming', offerId: 'offer-soup', offerTitle: 'Soup and pantry staples' },
-  ]);
   const [responsePositions, setResponsePositions] = useState<Record<string, number>>({});
   const [selectedGroupId, setSelectedGroupId] = useState('all');
   const [displayName, setDisplayName] = useState('Jamie Rivera');
@@ -272,13 +256,12 @@ export function CommunityProvider({ children }: PropsWithChildren) {
     return [...new Set([...builtInTags, ...groupTags])].sort((a, b) => a.localeCompare(b));
   };
 
-  const addNotice = (text: string, requestId?: string) => {
+  const addNotice = (text: string) => {
     setNotifications((current) => [{
       id: `notice-${Date.now()}-${Math.random()}`,
       text,
       time: 'Just now',
       read: false,
-      requestId,
     }, ...current]);
   };
 
@@ -379,30 +362,24 @@ export function CommunityProvider({ children }: PropsWithChildren) {
   const reactivateListing = (id: string) => setListings((current) => current.map((item) => item.id === id ? { ...item, status: 'available', expires: undefined, expiresAt: undefined, responses: 0, acceptedCount: 0, responders: [] } : item));
   const deleteListing = (id: string) => setListings((current) => current.filter((item) => item.id !== id));
 
-  const sendConnectionRequest = (wishId: string, offerId?: string) => {
+  const sendOfferMessage = (wishId: string, offerId?: string) => {
     const wish = listings.find((listing) => listing.id === wishId && listing.kind === 'wish' && !listing.isMine && getListingStatus(listing, now) !== 'completed' && getListingStatus(listing, now) !== 'expired');
     if (!wish) return;
     const offer = listings.find((listing) => listing.id === offerId && listing.kind === 'offer');
-    if (connectionRequests.some((request) => request.direction === 'outgoing' && request.title === wish.title && request.offerId === offerId)) return;
-    const requestId = `request-${Date.now()}`;
-    setConnectionRequests((current) => [...current, { id: requestId, title: wish.title, owner: wish.owner, requester: 'You', direction: 'outgoing', offerId, offerTitle: offer?.title }]);
-    addNotice(`Connection request sent for “${offer?.title ?? 'your offer'}” and “${wish.title}”.`);
-  };
-
-  const acceptConnectionRequest = (requestId: string) => {
-    const request = connectionRequests.find((item) => item.id === requestId);
-    if (!request || request.direction !== 'incoming') return;
+    const subject = `${offer?.title ?? 'Offer'} → ${wish.title}`;
+    if (conversations.some((conversation) => conversation.person === wish.owner && conversation.subject === subject)) return;
+    if (blockedPeople.includes(wish.owner)) return;
+    const id = `chat-${Date.now()}`;
     setConversations((current) => [{
-      id: `chat-${request.id}`,
-      person: request.requester,
-      group: 'Shared group',
-      subject: `${request.offerTitle ?? 'Offer'} → ${request.title}`,
+      id,
+      person: wish.owner,
+      group: groups.find((group) => wish.groupIds.includes(group.id))?.name ?? 'Shared group',
+      subject,
       unread: 0,
       blocked: false,
-      messages: [{ id: `${request.id}-welcome`, text: 'Your offer was accepted. Coordinate the details here.', mine: true, time: 'Just now' }],
+      messages: [{ id: `${id}-1`, text: `Hi! I may be able to help with “${wish.title}”${offer ? ` using “${offer.title}”` : ''}.`, mine: true, time: 'Just now' }],
     }, ...current]);
-    setConnectionRequests((current) => current.filter((item) => item.id !== requestId));
-    addNotice(`A conversation about “${request.title}” is ready.`);
+    addNotice(`Message sent about “${wish.title}”.`);
   };
 
   const startConversation = (person: string, group: string) => {
@@ -456,11 +433,11 @@ export function CommunityProvider({ children }: PropsWithChildren) {
 
   return (
     <CommunityContext.Provider value={{
-      groups, listings, notifications, conversations, connectionRequests, responsePositions, now, selectedGroupId, displayName, avatarUri, setAvatarUri,
+      groups, listings, notifications, conversations, responsePositions, now, selectedGroupId, displayName, avatarUri, setAvatarUri,
       emailNotifications, pushNotifications, availableTags, setSelectedGroupId, addListing,
       updateListing,
       beginResponse, confirmResponse, cancelResponse, queuePositionFor, acceptNextResponse, completeListing, reactivateListing, deleteListing,
-      sendConnectionRequest, acceptConnectionRequest, startConversation, markNotificationsRead, deleteNotifications,
+      sendOfferMessage, startConversation, markNotificationsRead, deleteNotifications,
       createGroup, joinByInviteCode, setGroupInviteMode, updateProfile,
       updateNotificationPreferences, sendMessage, blockedPeople, blockPerson, unblockPerson,
     }}>
