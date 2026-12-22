@@ -96,9 +96,9 @@ export default function ListingsScreen() {
               onEdit={() => { setEditorKey((current) => current + 1); setEditing(listing); setEditorVisible(true); }}
               onComplete={() => listing.status === 'pending' ? acceptNextResponse(listing.id) : completeListing(listing.id)}
               onReactivate={() => reactivateListing(listing.id)}
-            />
+            >
             {listing.kind === 'offer' && !['completed', 'expired'].includes(getListingStatus(listing, now)) && matchingWishes(listing).length > 0 && (
-              <Card style={styles.matchCard}>
+              <View style={styles.matchCard}>
                 <View style={styles.matchHeading}><Text style={styles.matchKicker}>TAG MATCH</Text><Text style={styles.matchTitle}>A request in your group may fit</Text></View>
                 {matchingWishes(listing).map((wish) => {
                   const groupId = wish.groupIds.find((id) => listing.groupIds.includes(id));
@@ -107,8 +107,9 @@ export default function ListingsScreen() {
                     <ActionButton label="Send message" onPress={() => sendOfferMessage(wish.id, listing.id)} tone="light" small icon="message" />
                   </View>;
                 })}
-              </Card>
+              </View>
             )}
+            </ListingCard>
           </View>
         ))}
         </View>
@@ -133,7 +134,7 @@ const styles = StyleSheet.create({
   savedNotice: { backgroundColor: Palette.greenSoft, borderRadius: 5, paddingVertical: 10, paddingHorizontal: 12, marginBottom: 8, flexDirection: 'row', justifyContent: 'space-between' },
   savedText: { color: Palette.green, fontWeight: '700', fontSize: 12 },
   dismissText: { color: Palette.muted, fontSize: 11, fontWeight: '700' },
-  matchCard: { marginTop: -3, marginBottom: 13, borderColor: Palette.amber, backgroundColor: '#fffaf0' },
+  matchCard: { marginTop: 12, padding: 12, borderRadius: 6, borderWidth: 1, borderColor: Palette.amber, backgroundColor: '#fffaf0' },
   matchHeading: { marginBottom: 7 },
   matchKicker: { color: Palette.coral, fontWeight: '900', letterSpacing: 1, fontSize: 9 },
   matchTitle: { color: Palette.ink, fontWeight: '700', fontSize: 13, marginTop: 3 },
