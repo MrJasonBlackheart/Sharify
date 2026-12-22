@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 
 import { ActionButton, AppHeader, Card } from '@/components/app-controls';
+import { GroupLink } from '@/components/group-link';
+import { PersonLink } from '@/components/person-link';
 import { ListingCard } from '@/components/listing-card';
 import { ListingEditor } from '@/components/listing-editor';
 import { Palette } from '@/constants/community-theme';
@@ -21,7 +23,7 @@ type Filter = typeof filters[number]['id'];
 
 export default function ListingsScreen() {
   const {
-    listings, groups, now, addListing, updateListing,
+    listings, now, addListing, updateListing,
     completeListing, acceptNextResponse, reactivateListing, deleteListing, sendConnectionRequest,
   } = useCommunity();
   const [filter, setFilter] = useState<Filter>('all');
@@ -99,9 +101,9 @@ export default function ListingsScreen() {
               <Card style={styles.matchCard}>
                 <View style={styles.matchHeading}><Text style={styles.matchKicker}>TAG MATCH</Text><Text style={styles.matchTitle}>A request in your group may fit</Text></View>
                 {matchingWishes(listing).map((wish) => {
-                  const groupName = groups.find((group) => group.id === wish.groupIds.find((id) => listing.groupIds.includes(id)))?.name ?? 'Your group';
+                  const groupId = wish.groupIds.find((id) => listing.groupIds.includes(id));
                   return <View key={wish.id} style={styles.matchRow}>
-                    <View style={styles.matchCopy}><Text style={styles.matchWish}>{wish.title}</Text><Text style={styles.matchMeta}>{wish.owner} · {groupName}</Text></View>
+                    <View style={styles.matchCopy}><Text style={styles.matchWish}>{wish.title}</Text><View style={styles.inline}><PersonLink name={wish.owner} style={styles.matchMeta} /><Text style={styles.matchMeta}> · </Text><GroupLink id={groupId} style={styles.matchMeta} /></View></View>
                     <ActionButton label="Send request" onPress={() => sendConnectionRequest(wish.id, listing.id)} tone="light" small icon="message" />
                   </View>;
                 })}
@@ -138,6 +140,7 @@ const styles = StyleSheet.create({
   matchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, borderTopWidth: 1, borderTopColor: Palette.line, paddingTop: 9, marginTop: 8 },
   matchCopy: { flex: 1 },
   matchWish: { color: Palette.ink, fontSize: 12, fontWeight: '700' },
+  inline: { flexDirection: 'row', flexWrap: 'wrap' },
   matchMeta: { color: Palette.muted, fontSize: 10, marginTop: 3 },
   emptyCard: { alignItems: 'flex-start', gap: 9, paddingVertical: 24 },
   emptyTitle: { fontFamily: 'Georgia', fontSize: 20, color: Palette.ink },

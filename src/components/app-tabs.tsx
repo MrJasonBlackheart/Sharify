@@ -19,8 +19,8 @@ export default function AppTabs() {
         <NativeTabs.Trigger.Icon sf="person.2" md="groups" />
       </NativeTabs.Trigger>
 
-      <NativeTabs.Trigger name="conversations">
-        <NativeTabs.Trigger.Label>{navTitles.conversations}</NativeTabs.Trigger.Label>
+      <NativeTabs.Trigger name="messages">
+        <NativeTabs.Trigger.Label>{navTitles.messages}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="bubble.left.and.bubble.right" md="chat" />
       </NativeTabs.Trigger>
     </NativeTabs>

@@ -2,7 +2,9 @@ import { createContext, useContext, useMemo, useState, type PropsWithChildren } 
 
 import { AccountSheet } from '@/components/account-sheet';
 import { NotificationSheet } from '@/components/notification-sheet';
-import { ProfileSheet, type ProfileTarget } from '@/components/profile-sheet';
+import { router } from 'expo-router';
+
+import { ProfileSheet } from '@/components/profile-sheet';
 
 interface AppSheetsValue {
   openNotifications: () => void;
@@ -18,14 +20,17 @@ export function AppSheetsProvider({ children }: PropsWithChildren) {
   const [notificationsVisible, setNotificationsVisible] = useState(false);
   const [accountVisible, setAccountVisible] = useState(false);
   const [settingsVisible, setSettingsVisible] = useState(false);
-  const [target, setTarget] = useState<ProfileTarget | null>(null);
+  const [target, setTarget] = useState<string | null>(null);
 
   const value = useMemo<AppSheetsValue>(() => ({
     openNotifications: () => setNotificationsVisible(true),
     openProfile: () => setAccountVisible(true),
     openSettings: () => setSettingsVisible(true),
-    openPerson: (name) => (name === 'You' ? setAccountVisible(true) : setTarget({ type: 'person', name })),
-    openGroup: (id) => setTarget({ type: 'group', id }),
+    openPerson: (name) => (name === 'You' ? setAccountVisible(true) : setTarget(name)),
+    openGroup: (id) => {
+      setTarget(null);
+      router.navigate({ pathname: '/explore/[id]', params: { id } });
+    },
   }), []);
 
   return (
@@ -34,7 +39,7 @@ export function AppSheetsProvider({ children }: PropsWithChildren) {
       <NotificationSheet visible={notificationsVisible} onClose={() => setNotificationsVisible(false)} />
       <AccountSheet visible={accountVisible} onClose={() => setAccountVisible(false)} />
       <AccountSheet visible={settingsVisible} onClose={() => setSettingsVisible(false)} view="settings" />
-      <ProfileSheet target={target} onNavigate={value.openPerson} onNavigateGroup={value.openGroup} onClose={() => setTarget(null)} />
+      <ProfileSheet name={target} onClose={() => setTarget(null)} />
     </AppSheetsContext.Provider>
   );
 }

@@ -1,17 +1,30 @@
+import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
 import { ActionButton, SectionTitle } from '@/components/app-controls';
+import { Avatar } from '@/components/person-link';
 import { Palette } from '@/constants/community-theme';
 import { navTitles } from '@/constants/navigation';
 import { useCommunity } from '@/state/community-context';
 
 export function AccountSheet({ visible, onClose, view = 'account' }: { visible: boolean; onClose: () => void; view?: 'account' | 'settings' }) {
-  const { displayName, emailNotifications, pushNotifications, updateProfile, updateNotificationPreferences, conversations, blockConversation } = useCommunity();
+  const { displayName, emailNotifications, pushNotifications, updateProfile, avatarUri, setAvatarUri, updateNotificationPreferences, conversations, blockConversation } = useCommunity();
   const [name, setName] = useState(displayName);
   const [email, setEmail] = useState(emailNotifications);
   const [push, setPush] = useState(pushNotifications);
   const [saved, setSaved] = useState(false);
+  const [photoError, setPhotoError] = useState('');
+
+  const pickPhoto = async () => {
+    setPhotoError('');
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.7, exif: false });
+      if (!result.canceled) setAvatarUri(result.assets[0]?.uri);
+    } catch {
+      setPhotoError('Photo selection is not available in this preview.');
+    }
+  };
 
   const save = () => {
     if (view === 'settings') updateNotificationPreferences(email, push);
@@ -43,6 +56,14 @@ export function AccountSheet({ visible, onClose, view = 'account' }: { visible: 
             <View style={styles.notice}><Text style={styles.noticeText}>Email and push delivery are not connected in this prototype.</Text></View>
           </> : <>
             <SectionTitle title="Profile" detail="Only the details you choose to share are shown to group members." />
+            <View style={styles.avatarRow}>
+              <Avatar name="You" size={72} />
+              <View style={styles.avatarActions}>
+                <ActionButton label={avatarUri ? 'Change photo' : 'Upload photo'} onPress={pickPhoto} tone="light" small />
+                {!!avatarUri && <Pressable onPress={() => setAvatarUri(undefined)} accessibilityRole="button"><Text style={styles.blockText}>Remove photo</Text></Pressable>}
+              </View>
+            </View>
+            {!!photoError && <Text style={styles.emptyText}>{photoError}</Text>}
             <Text style={styles.label}>Display name</Text>
             <TextInput value={name} onChangeText={setName} placeholder="Name shown in groups" placeholderTextColor={Palette.muted} style={styles.input} maxLength={48} />
             <View style={styles.notice}><Text style={styles.noticeText}>No email, phone number, address, or exact location is collected by this prototype.</Text></View>
@@ -56,7 +77,6 @@ export function AccountSheet({ visible, onClose, view = 'account' }: { visible: 
           </>}
           {saved && <Text style={styles.savedText}>Changes saved for this preview.</Text>}
           <View style={styles.actions}><ActionButton label="Done" onPress={close} tone="light" /><ActionButton label="Save changes" onPress={save} icon="check" /></View>
-          <Text style={styles.privacyFootnote}>Prototype settings stay in memory and reset when the app restarts. No account is created yet.</Text>
         </ScrollView>
       </View>
     </Modal>
@@ -70,6 +90,8 @@ const styles = StyleSheet.create({
   close: { width: 36, height: 36, borderRadius: 18, backgroundColor: Palette.canvas, alignItems: 'center', justifyContent: 'center' },
   closeText: { color: Palette.ink, fontSize: 18, fontWeight: '700' },
   content: { padding: 22, gap: 10, paddingBottom: 42, maxWidth: 700, width: '100%', alignSelf: 'center' },
+  avatarRow: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 6 },
+  avatarActions: { gap: 8, alignItems: 'flex-start' },
   label: { color: Palette.ink, fontSize: 12, fontWeight: '800', marginTop: 4 },
   input: { minHeight: 44, paddingHorizontal: 12, borderWidth: 1, borderColor: Palette.line, borderRadius: 6, backgroundColor: Palette.paper, color: Palette.ink, fontSize: 14 },
   notice: { borderRadius: 5, backgroundColor: Palette.greenSoft, padding: 11, marginBottom: 5 },
@@ -88,5 +110,4 @@ const styles = StyleSheet.create({
   emptyText: { color: Palette.muted, fontSize: 12 },
   savedText: { color: Palette.green, fontWeight: '700', fontSize: 12, marginTop: 6 },
   actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 9, marginTop: 10 },
-  privacyFootnote: { color: Palette.muted, fontSize: 10, lineHeight: 15, marginTop: 8 },
 });

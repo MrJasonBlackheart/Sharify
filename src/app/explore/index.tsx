@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -10,8 +11,8 @@ import { getListingStatus, useCommunity, type Listing } from '@/state/community-
 
 export default function ActivityScreen() {
   const {
-    groups, listings, now, selectedGroupId, setSelectedGroupId, responsePositions,
-    respondToListing, sendConnectionRequest,
+    groups, listings, conversations, now, selectedGroupId, setSelectedGroupId, responsePositions,
+    beginResponse, sendConnectionRequest,
   } = useCommunity();
   const [groupManagerVisible, setGroupManagerVisible] = useState(false);
   const [connectingWish, setConnectingWish] = useState<Listing | null>(null);
@@ -28,8 +29,13 @@ export default function ActivityScreen() {
   ) : [];
 
   const respond = (listing: Listing) => {
-    const position = respondToListing(listing.id);
-    return position;
+    const conversationId = beginResponse(listing.id);
+    if (conversationId) router.navigate({ pathname: '/messages', params: { conversationId } });
+  };
+
+  const viewMessage = (listingId: string) => {
+    const conversation = conversations.find((item) => item.listingId === listingId);
+    if (conversation) router.navigate({ pathname: '/messages', params: { conversationId: conversation.id } });
   };
 
   const connect = (wish: Listing, offer: Listing) => {
@@ -48,6 +54,7 @@ export default function ActivityScreen() {
             <Pressable onPress={() => setSelectedGroupId('all')} style={[styles.groupChoice, selectedGroupId === 'all' && styles.groupChoiceSelected]}><Text style={[styles.groupChoiceText, selectedGroupId === 'all' && styles.groupChoiceTextSelected]}>All groups</Text></Pressable>
             {groups.map((group) => <Pressable key={group.id} onPress={() => setSelectedGroupId(group.id)} style={[styles.groupChoice, selectedGroupId === group.id && styles.groupChoiceSelected]}><View style={[styles.groupDot, { backgroundColor: group.color }]} /><Text style={[styles.groupChoiceText, selectedGroupId === group.id && styles.groupChoiceTextSelected]}>{group.name}</Text></Pressable>)}
           </ScrollView>
+          {selectedGroupId !== 'all' && <ActionButton label="Group page" icon="profile" onPress={() => router.navigate({ pathname: '/explore/[id]', params: { id: selectedGroupId } })} tone="light" small />}
           <ActionButton label="Manage groups" icon="edit" onPress={() => setGroupManagerVisible(true)} tone="light" small />
         </View>
 
@@ -59,6 +66,7 @@ export default function ActivityScreen() {
               readOnly
               onRespond={() => respond(listing)}
               queuedPosition={responsePositions[listing.id]}
+              onViewMessage={() => viewMessage(listing.id)}
               onConnect={listing.kind === 'wish' && !listing.isMine ? () => setConnectingWish(listing) : undefined}
             />
           </View>
