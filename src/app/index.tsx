@@ -62,7 +62,7 @@ export default function ListingsScreen() {
     setSavedNotice('Your listing was deleted.');
   };
 
-  const columns = gridWidth >= 900 ? 3 : gridWidth >= 580 ? 2 : 1;
+  const columns = gridWidth >= 580 ? 2 : 1;
   const cellWidth = gridWidth ? (gridWidth - GRID_GAP * (columns - 1)) / columns : undefined;
   const onGridLayout = (event: LayoutChangeEvent) => setGridWidth(Math.floor(event.nativeEvent.layout.width));
 
