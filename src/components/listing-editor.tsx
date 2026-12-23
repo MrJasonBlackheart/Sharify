@@ -103,6 +103,7 @@ export function ListingEditor({ visible, onClose, editing, initialKind, onSave, 
     }, editing?.id);
   };
 
+  const allGroupsSelected = groups.length > 0 && groups.every((group) => groupIds.includes(group.id));
   const groupTags = availableTags(groupIds);
   const normalizedQuery = tagQuery.trim().toLocaleLowerCase();
   const addableTags = groupTags.filter((tag) =>
@@ -159,6 +160,7 @@ export function ListingEditor({ visible, onClose, editing, initialKind, onSave, 
 
           <Text style={styles.fieldLabel}>Share with groups <Text style={styles.required}>*</Text></Text>
           <View style={styles.choiceWrap}>
+            <Pressable onPress={() => setGroupIds(allGroupsSelected ? [] : groups.map((group) => group.id))} accessibilityRole="switch" accessibilityState={{ checked: allGroupsSelected }} style={[styles.choiceChip, allGroupsSelected && styles.choiceChipSelected]}><Text style={[styles.choiceText, allGroupsSelected && styles.choiceTextSelected]}>{allGroupsSelected ? '✓  ' : ''}All</Text></Pressable>
             {groups.map((group) => {
               const selected = groupIds.includes(group.id);
               return <Pressable key={group.id} onPress={() => toggleItem(groupIds, setGroupIds, group.id)} style={[styles.choiceChip, selected && styles.choiceChipSelected]}><Text style={[styles.choiceText, selected && styles.choiceTextSelected]}>{selected ? '✓  ' : ''}{group.name}</Text></Pressable>;
