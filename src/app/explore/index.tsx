@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type LayoutChangeEvent } from 'react-native';
 
 import { ActionButton, AppHeader, Card, IconButton } from '@/components/app-controls';
 import { GroupManagerSheet } from '@/components/group-manager-sheet';
@@ -12,6 +12,8 @@ import { getListingStatus, useCommunity, type Listing, type NewListing } from '@
 
 const scopes = ['All', 'Offers', 'Requests', 'Yours'] as const;
 
+const GRID_GAP = 14;
+
 export default function ActivityScreen() {
   const {
     groups, listings, conversations, now, selectedGroupId, setSelectedGroupId, responsePositions,
@@ -22,6 +24,9 @@ export default function ActivityScreen() {
   const [groupManagerVisible, setGroupManagerVisible] = useState(false);
   const [connectingWish, setConnectingWish] = useState<Listing | null>(null);
   const [notice, setNotice] = useState('');
+  const [gridWidth, setGridWidth] = useState(0);
+  const columns = gridWidth >= 580 ? 2 : 1;
+  const cellWidth = gridWidth ? (gridWidth - GRID_GAP * (columns - 1)) / columns : undefined;
   const [query, setQuery] = useState('');
   const [scope, setScope] = useState<typeof scopes[number]>('All');
   const [menuOpen, setMenuOpen] = useState(false);
@@ -108,8 +113,9 @@ export default function ActivityScreen() {
         )}
 
         {notice ? <Pressable onPress={() => setNotice('')} style={styles.notice}><Text style={styles.noticeText}>{notice}</Text><Text style={styles.dismiss}>x</Text></Pressable> : null}
+        <View style={styles.grid} onLayout={(event: LayoutChangeEvent) => setGridWidth(Math.floor(event.nativeEvent.layout.width))}>
         {feed.map((listing) => (
-          <View key={listing.id}>
+          <View key={listing.id} style={{ width: cellWidth }}>
             <ListingCard
               listing={listing}
               readOnly
@@ -120,6 +126,7 @@ export default function ActivityScreen() {
             />
           </View>
         ))}
+        </View>
         {!feed.length && <Card style={styles.empty}><Text style={styles.emptyTitle}>A quiet group, for now</Text><Text style={styles.emptyCopy}>New offers and requests shared here will appear in this feed.</Text></Card>}
       </ScrollView>
 
@@ -170,6 +177,7 @@ const styles = StyleSheet.create({
   fact: { color: Palette.ink, fontSize: 12 },
   factStrong: { fontWeight: '800' },
   seeAll: { color: Palette.green, fontWeight: '800', textDecorationLine: 'underline' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: GRID_GAP, alignItems: 'flex-start' },
   notice: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 11, backgroundColor: Palette.greenSoft, borderRadius: 5, marginBottom: 8 },
   noticeText: { flex: 1, color: Palette.green, fontWeight: '700', fontSize: 11, lineHeight: 16 },
   dismiss: { color: Palette.muted, fontWeight: '800' },
