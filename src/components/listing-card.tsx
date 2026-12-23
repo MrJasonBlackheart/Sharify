@@ -13,7 +13,7 @@ const hasImagePlaceholder = (id: string) => [...id].reduce((sum, char) => sum + 
 
 const offerLabel = { give: 'Give away', lend: 'Lend', swap: 'Swap', service: 'Service / resource' } as const;
 
-export function ListingCard({ listing, onEdit, onComplete, onReactivate, onRespond, onViewMessage, onConnect, queuedPosition, readOnly = false, children }: {
+export function ListingCard({ listing, onEdit, onComplete, onReactivate, onRespond, onViewMessage, onConnect, queuedPosition, readOnly = false, showOwnPoster = false, children }: {
   listing: Listing;
   onEdit?: () => void;
   onComplete?: () => void;
@@ -23,6 +23,7 @@ export function ListingCard({ listing, onEdit, onComplete, onReactivate, onRespo
   onConnect?: () => void;
   queuedPosition?: number;
   readOnly?: boolean;
+  showOwnPoster?: boolean;
   children?: ReactNode;
 }) {
   const { groups, now } = useCommunity();
@@ -71,6 +72,7 @@ export function ListingCard({ listing, onEdit, onComplete, onReactivate, onRespo
         {!!queuedPosition && <View style={styles.yourPosition}><Text style={styles.positionText}>You are #{queuedPosition} in line</Text></View>}
 
         <View style={styles.footer}>
+          {listing.isMine && showOwnPoster && <View style={styles.ownerRow}><Text style={styles.owner}>Posted by</Text><Text style={styles.ownerLink}>You</Text></View>}
           {!listing.isMine && <View style={styles.ownerRow}><Text style={styles.owner}>Posted by</Text><PersonLink name={listing.owner} style={styles.ownerLink} /></View>}
           <View style={styles.actions}>
             {listing.isMine && !readOnly ? <>
