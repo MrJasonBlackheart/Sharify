@@ -65,7 +65,7 @@ export function ListingCard({ listing, onEdit, onComplete, onReactivate, onRespo
 
         {listing.isMine && !readOnly && !!listing.responders?.length && listing.status !== 'completed' && (
           <View style={styles.queue}>
-            <Text style={styles.queueTitle}>Response order</Text>
+            <Text style={styles.queueTitle}>Responses</Text>
             {listing.responders.map((person, index) => <View key={`${listing.id}-${index}`} style={styles.ownerRow}><Text style={styles.queuePerson}>{index + 1}.</Text><PersonLink name={person} style={styles.queuePerson} />{index < (listing.acceptedCount ?? 0) && <Text style={styles.queuePerson}>· accepted</Text>}</View>)}
           </View>
         )}
