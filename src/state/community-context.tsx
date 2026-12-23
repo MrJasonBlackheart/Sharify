@@ -47,6 +47,7 @@ export interface AppNotification {
   time: string;
   read: boolean;
   listingId?: string;
+  recipient?: string;
 }
 
 export interface ChatMessage {
@@ -124,7 +125,6 @@ interface CommunityContextValue {
   confirmResponse: (conversationId: string, text: string) => void;
   cancelResponse: (conversationId: string) => void;
   queuePositionFor: (listingId: string) => number;
-  acceptNextResponse: (id: string) => void;
   completeListing: (id: string) => void;
   reactivateListing: (id: string) => void;
   deleteListing: (id: string) => void;
@@ -259,11 +259,12 @@ export function CommunityProvider({ children }: PropsWithChildren) {
   const [now, setNow] = useState(0);
   const [groups, setGroups] = useState(initialGroups);
   const [listings, setListings] = useState(initialListings);
-  const [notifications, setNotifications] = useState<AppNotification[]>([
+  const [allNotifications, setNotifications] = useState<AppNotification[]>([
     { id: 'n1', text: 'A new offer matches your request for soup.', time: 'Just now', read: false, listingId: 'offer-soup' },
     { id: 'n2', text: 'Your table saw offer has 2 people in line.', time: '24 min', read: false, listingId: 'offer-saw' },
     { id: 'n3', text: 'Nico sent you a message about your soup request.', time: '1 hr', read: false, listingId: 'wish-soup' },
   ]);
+  const notifications = allNotifications.filter((item) => !item.recipient);
   const [rawConversations, setConversations] = useState(initialConversations);
   const [blockedPeople, setBlockedPeople] = useState<string[]>([]);
   const conversations = rawConversations.map((conversation) => ({ ...conversation, blocked: blockedPeople.includes(conversation.person) }));
@@ -290,13 +291,14 @@ export function CommunityProvider({ children }: PropsWithChildren) {
     return [...new Set([...builtInTags, ...groupTags])].sort((a, b) => a.localeCompare(b));
   };
 
-  const addNotice = (text: string, listingId?: string) => {
+  const addNotice = (text: string, listingId?: string, recipient?: string) => {
     setNotifications((current) => [{
       id: `notice-${Date.now()}-${Math.random()}`,
       text,
       time: 'Just now',
       read: false,
       listingId,
+      recipient,
     }, ...current]);
   };
 
@@ -380,22 +382,25 @@ export function CommunityProvider({ children }: PropsWithChildren) {
     }));
   };
 
-  const acceptNextResponse = (id: string) => {
-    const listing = listings.find((item) => item.id === id && item.isMine && item.kind === 'offer');
-    if (!listing || !listing.responders?.length || getListingStatus(listing, now) === 'expired') return;
-    const acceptedCount = (listing.acceptedCount ?? 0) + 1;
-    const isComplete = acceptedCount >= listing.quantity;
-    setListings((current) => current.map((item) => item.id === id
-      ? { ...item, acceptedCount, status: isComplete ? 'completed' : 'pending' }
-      : item));
-    addNotice(isComplete
-      ? `“${listing.title}” is complete and no longer appears in the group feed.`
-      : `One recipient accepted for “${listing.title}”. ${listing.quantity - acceptedCount} place(s) remain.`, id);
+  // Other members' notifications are stored by recipient and stay private to them; the owner gets a confirmation.
+  const notifyResponders = (listing: Listing | undefined, linkable: boolean) => {
+    const responders = [...new Set(listing?.responders ?? [])].filter((person) => person !== 'You');
+    if (!listing || !responders.length) return;
+    responders.forEach((person) => addNotice(`${displayName} removed “${listing.title}”.`, linkable ? listing.id : undefined, person));
+    addNotice(`${responders.length} ${responders.length === 1 ? 'person was' : 'people were'} notified that “${listing.title}” was removed.`, linkable ? listing.id : undefined);
   };
 
-  const completeListing = (id: string) => setListings((current) => current.map((item) => item.id === id ? { ...item, status: 'completed' } : item));
+  const completeListing = (id: string) => {
+    const listing = listings.find((item) => item.id === id && item.isMine);
+    if (listing && listing.status !== 'completed') notifyResponders(listing, true);
+    setListings((current) => current.map((item) => item.id === id ? { ...item, status: 'completed' } : item));
+  };
   const reactivateListing = (id: string) => setListings((current) => current.map((item) => item.id === id ? { ...item, status: 'available', expires: undefined, expiresAt: undefined, responses: 0, acceptedCount: 0, responders: [] } : item));
-  const deleteListing = (id: string) => setListings((current) => current.filter((item) => item.id !== id));
+  const deleteListing = (id: string) => {
+    const listing = listings.find((item) => item.id === id && item.isMine);
+    if (listing && listing.status !== 'completed') notifyResponders(listing, false);
+    setListings((current) => current.filter((item) => item.id !== id));
+  };
 
   const sendOfferMessage = (wishId: string, offerId?: string) => {
     const wish = listings.find((listing) => listing.id === wishId && listing.kind === 'wish' && !listing.isMine && getListingStatus(listing, now) !== 'completed' && getListingStatus(listing, now) !== 'expired');
@@ -473,7 +478,7 @@ export function CommunityProvider({ children }: PropsWithChildren) {
       groups, listings, notifications, conversations, responsePositions, now, selectedGroupId, displayName, avatarUri, setAvatarUri,
       emailNotifications, pushNotifications, availableTags, setSelectedGroupId, addListing,
       updateListing,
-      beginResponse, confirmResponse, cancelResponse, queuePositionFor, acceptNextResponse, completeListing, reactivateListing, deleteListing,
+      beginResponse, confirmResponse, cancelResponse, queuePositionFor, completeListing, reactivateListing, deleteListing,
       sendOfferMessage, markConversationRead, startConversation, markNotificationsRead, deleteNotifications,
       createGroup, joinByInviteCode, setGroupInviteMode, updateProfile,
       updateNotificationPreferences, sendMessage, blockedPeople, blockPerson, unblockPerson,
