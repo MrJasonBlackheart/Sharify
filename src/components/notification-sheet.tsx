@@ -41,7 +41,7 @@ export function NotificationSheet({ visible, onClose }: { visible: boolean; onCl
           <SectionTitle title="Recent activity" />
           {!!notifications.length && <View style={styles.toolbar}>
             <Pressable onPress={() => setSelection(allSelected ? [] : notifications.map((item) => item.id))} accessibilityRole="button" style={styles.toolbarButton}><Text style={styles.toolbarText}>{allSelected ? 'Clear selection' : 'Select all'}</Text></Pressable>
-            {!!selected.length && <ActionButton label={`Delete (${selected.length})`} onPress={removeSelected} tone="light" small />}
+            {!!selected.length && <ActionButton label={`Delete (${selected.length})`} onPress={removeSelected} tone="light" />}
           </View>}
           {notifications.map((notification) => {
             return (

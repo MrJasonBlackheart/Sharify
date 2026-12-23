@@ -104,7 +104,7 @@ export default function ListingsScreen() {
                   const groupId = wish.groupIds.find((id) => listing.groupIds.includes(id));
                   return <View key={wish.id} style={styles.matchRow}>
                     <View style={styles.matchCopy}><Text style={styles.matchWish}>{wish.title}</Text><View style={styles.inline}><PersonLink name={wish.owner} style={styles.matchMeta} /><Text style={styles.matchMeta}> · </Text><GroupLink id={groupId} style={styles.matchMeta} /></View></View>
-                    <ActionButton label="Send message" onPress={() => sendOfferMessage(wish.id, listing.id)} tone="light" small icon="message" />
+                    <ActionButton label="Send message" onPress={() => sendOfferMessage(wish.id, listing.id)} tone="light" icon="message" />
                   </View>;
                 })}
               </View>

@@ -54,24 +54,22 @@ export function IconButton({ label, icon, onPress, badge, borderless = false }: 
   );
 }
 
-export function ActionButton({ label, onPress, tone = 'dark', icon, disabled = false, small = false }: {
+export function ActionButton({ label, onPress, tone = 'dark', icon, disabled = false }: {
   label: string;
   onPress: () => void;
   tone?: 'dark' | 'light' | 'accent' | 'quiet';
   icon?: IconKey;
   disabled?: boolean;
-  small?: boolean;
 }) {
   return (
     <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" style={({ pressed }) => [
       styles.actionButton,
       styles[`button_${tone}`],
-      small && styles.actionButtonSmall,
       disabled && styles.buttonDisabled,
       pressed && !disabled && styles.pressed,
     ]}>
       {icon && <SymbolView name={icons[icon]} size={15} tintColor={tone === 'dark' ? Palette.white : tone === 'accent' ? Palette.white : Palette.ink} />}
-      <Text style={[styles.actionText, tone === 'dark' && styles.actionTextLight, tone === 'accent' && styles.actionTextLight, small && styles.actionTextSmall]}>{label}</Text>
+      <Text style={[styles.actionText, tone === 'dark' && styles.actionTextLight, tone === 'accent' && styles.actionTextLight]}>{label}</Text>
     </Pressable>
   );
 }
@@ -124,8 +122,7 @@ const styles = StyleSheet.create({
   badge: { position: 'absolute', top: -3, right: -3, minWidth: 16, height: 16, borderRadius: 8, paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center', backgroundColor: Palette.coral, borderWidth: 1, borderColor: Palette.canvas },
   badgeText: { color: Palette.white, fontSize: 9, fontWeight: '800' },
   pageTitle: { flexShrink: 1, minWidth: 0, fontFamily: 'Georgia', color: Palette.ink, fontSize: 29, lineHeight: 35 },
-  actionButton: { minHeight: 42, borderRadius: 7, paddingHorizontal: 15, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', alignSelf: 'flex-start' },
-  actionButtonSmall: { minHeight: 34, paddingHorizontal: 11 },
+  actionButton: { minHeight: 34, borderRadius: 7, paddingHorizontal: 11, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', alignSelf: 'flex-start' },
   button_dark: { backgroundColor: Palette.ink },
   button_light: { backgroundColor: Palette.paper, borderWidth: 1, borderColor: Palette.line },
   button_accent: { backgroundColor: Palette.coral },
@@ -133,7 +130,6 @@ const styles = StyleSheet.create({
   buttonDisabled: { opacity: 0.45 },
   actionText: { color: Palette.ink, fontSize: 13, fontWeight: '700' },
   actionTextLight: { color: Palette.white },
-  actionTextSmall: { fontSize: 12 },
   card: { backgroundColor: Palette.paper, borderWidth: 1, borderColor: Palette.line, borderRadius: 8, padding: 17 },
   tag: { paddingHorizontal: 9, paddingVertical: 5, borderRadius: 4 },
   tagGreen: { backgroundColor: Palette.greenSoft },

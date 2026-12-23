@@ -76,7 +76,7 @@ export default function ActivityScreen() {
   return (
     <>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.page}>
-        <AppHeader title={navTitles.groups} action={<View style={styles.headerAction}><ActionButton label="Manage groups" icon="edit" onPress={() => setGroupManagerVisible(true)} tone="light" small /></View>} />
+        <AppHeader title={navTitles.groups} action={<View style={styles.headerAction}><ActionButton label="Manage groups" icon="edit" onPress={() => setGroupManagerVisible(true)} tone="light" /></View>} />
 
         <View style={styles.groupSelectorRow}>
           <ScrollView horizontal style={styles.groupScroll} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.groupChoices}>
@@ -139,7 +139,7 @@ export default function ActivityScreen() {
           <ScrollView contentContainerStyle={styles.connectContent}>
             <Text style={styles.connectFor}>Request: {connectingWish?.title}</Text>
             <Text style={styles.connectHint}>Only your offers with an exact shared tag in one of the same groups are listed.</Text>
-            {matchingOffers.map((offer) => <Card key={offer.id} style={styles.offerMatch}><View style={styles.offerMatchCopy}><Text style={styles.offerMatchTitle}>{offer.title}</Text><Text style={styles.offerMatchMeta}>{offer.tags.filter((tag) => connectingWish?.tags.includes(tag)).join(', ')}</Text></View><ActionButton label="Send request" onPress={() => connectingWish && connect(connectingWish, offer)} tone="dark" small icon="message" /></Card>)}
+            {matchingOffers.map((offer) => <Card key={offer.id} style={styles.offerMatch}><View style={styles.offerMatchCopy}><Text style={styles.offerMatchTitle}>{offer.title}</Text><Text style={styles.offerMatchMeta}>{offer.tags.filter((tag) => connectingWish?.tags.includes(tag)).join(', ')}</Text></View><ActionButton label="Send request" onPress={() => connectingWish && connect(connectingWish, offer)} tone="dark" icon="message" /></Card>)}
             {!matchingOffers.length && <Card style={styles.empty}><Text style={styles.emptyTitle}>No matching offer yet</Text><Text style={styles.emptyCopy}>Create an offer and add one of this request’s tags in the same group to connect.</Text></Card>}
           </ScrollView>
         </View>
