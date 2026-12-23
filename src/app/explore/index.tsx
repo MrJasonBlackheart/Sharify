@@ -87,9 +87,14 @@ export default function ActivityScreen() {
 
         <View style={styles.toolbar}>
           <View style={styles.searchWrap}>
-            <TextInput value={query} onChangeText={setQuery} placeholder="Search" placeholderTextColor={Palette.muted} accessibilityLabel="Search listings" style={styles.search} />
+            <View style={styles.searchBox}>
+              <TextInput value={query} onChangeText={setQuery} placeholder="Search" placeholderTextColor={Palette.muted} accessibilityLabel="Search listings" style={styles.search} />
+              {!!query && <Pressable onPress={() => setQuery('')} accessibilityRole="button" accessibilityLabel="Clear search" hitSlop={8} style={styles.clear}><Text style={styles.clearText}>×</Text></Pressable>}
+            </View>
             <View>
               <IconButton label={`Filter: ${scope}`} icon="filter" onPress={() => setMenuOpen((open) => !open)} />
+              {scope !== 'All' && <View pointerEvents="none" style={styles.filterDot} />}
+              {menuOpen && <Pressable accessibilityLabel="Close filter menu" onPress={() => setMenuOpen(false)} style={styles.backdrop} />}
               {menuOpen && <View style={styles.menu}>
                 {scopes.map((item) => <Pressable key={item} onPress={() => { setScope(item); setMenuOpen(false); }} accessibilityRole="menuitem" style={[styles.menuItem, scope === item && styles.menuItemSelected]}><Text style={[styles.menuText, scope === item && styles.menuTextSelected]}>{item}</Text></Pressable>)}
               </View>}
@@ -162,7 +167,12 @@ const styles = StyleSheet.create({
   headerAction: { flexShrink: 0 },
   toolbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 12, zIndex: 5 },
   searchWrap: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: 420 },
-  search: { flex: 1, minHeight: 38, paddingHorizontal: 12, borderRadius: 6, borderWidth: 1, borderColor: Palette.line, backgroundColor: Palette.paper, color: Palette.ink, fontSize: 12 },
+  searchBox: { flex: 1, justifyContent: 'center' },
+  clear: { position: 'absolute', right: 6, width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  clearText: { color: Palette.muted, fontSize: 18, lineHeight: 20, fontWeight: '700' },
+  filterDot: { position: 'absolute', top: -2, right: -2, width: 10, height: 10, borderRadius: 5, backgroundColor: Palette.coral, borderWidth: 1, borderColor: Palette.canvas },
+  backdrop: { position: 'absolute', top: -3000, left: -3000, right: -3000, bottom: -3000, zIndex: 5 },
+  search: { minHeight: 38, paddingHorizontal: 12, paddingRight: 32, borderRadius: 6, borderWidth: 1, borderColor: Palette.line, backgroundColor: Palette.paper, color: Palette.ink, fontSize: 12 },
   menu: { position: 'absolute', top: 44, left: 0, minWidth: 130, padding: 4, borderRadius: 6, borderWidth: 1, borderColor: Palette.line, backgroundColor: Palette.paper, zIndex: 10 },
   menuItem: { paddingVertical: 8, paddingHorizontal: 10, borderRadius: 4 },
   menuItemSelected: { backgroundColor: Palette.greenSoft },
