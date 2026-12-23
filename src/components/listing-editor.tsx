@@ -170,7 +170,7 @@ export function ListingEditor({ visible, onClose, editing, initialKind, onSave, 
             <Text style={styles.fieldHint}>Choose the closest matches. Only matching tags connect requests and offers.</Text>
           </View>
           {!!tags.length && <View style={[styles.choiceWrap, styles.selectedTags]}>{tags.map((tag) => <Pressable key={tag} onPress={() => toggleItem(tags, setTags, tag)} style={styles.tagRemove}><Tag color="green">{tag}</Tag><Text style={styles.tagRemoveText}>x</Text></Pressable>)}</View>}
-          <TextInput value={tagQuery} onChangeText={setTagQuery} onSubmitEditing={canCreateCustomTag ? addCustomTag : undefined} placeholder="Search or add an exact tag" placeholderTextColor={Palette.muted} style={styles.input} maxLength={28} returnKeyType="done" />
+          <TextInput value={tagQuery} onChangeText={setTagQuery} onSubmitEditing={canCreateCustomTag ? addCustomTag : undefined} placeholder="Search or add tag" placeholderTextColor={Palette.muted} style={styles.input} maxLength={28} returnKeyType="done" />
           {!!addableTags.length && <View style={styles.choiceWrap}>{addableTags.map((tag) => <Pressable key={tag} onPress={() => addTag(tag)} style={styles.availableTag}><Text style={styles.availableTagText}>+ {tag}</Text></Pressable>)}</View>}
           {!addableTags.length && !canCreateCustomTag && <Text style={styles.tagHint}>Selected tags are saved with this group post.</Text>}
           {canCreateCustomTag && <Pressable onPress={addCustomTag} style={styles.customTagButton}><Text style={styles.customTagText}>Create group tag: “{normalizedQuery}”</Text></Pressable>}
