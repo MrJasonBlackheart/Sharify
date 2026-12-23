@@ -1,10 +1,10 @@
-import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 
 import { ActionButton, AppHeader, Card } from '@/components/app-controls';
 import { ListingCard } from '@/components/listing-card';
 import { SearchFilter, matchesSearch, type ListingScope } from '@/components/search-filter';
+import { PossibleMatches } from '@/components/possible-matches';
 import { ListingEditor } from '@/components/listing-editor';
 import { Palette } from '@/constants/community-theme';
 import { navTitles } from '@/constants/navigation';
@@ -21,7 +21,7 @@ type Filter = typeof filters[number]['id'];
 
 export default function ListingsScreen() {
   const {
-    listings, groups, now, addListing, updateListing,
+    listings, now, addListing, updateListing,
     completeListing, acceptNextResponse, reactivateListing, deleteListing,
   } = useCommunity();
   const [filter, setFilter] = useState<Filter>('active')
@@ -41,12 +41,6 @@ export default function ListingsScreen() {
     const archived = status === 'completed' || status === 'expired';
     return (filter === 'archived' ? archived : !archived) && matchesSearch(listing, query, scope);
   });
-
-  const matchingWishes = (offer: Listing) => listings.filter((listing) =>
-    listing.kind === 'wish' && !listing.isMine && getListingStatus(listing, now) !== 'expired' && getListingStatus(listing, now) !== 'completed' && listing.id !== offer.id &&
-    listing.groupIds.some((groupId) => offer.groupIds.includes(groupId)) &&
-    listing.tags.some((tag) => offer.tags.includes(tag))
-  );
 
   const openNew = (kind: ListingKind = scope === 'Requests' ? 'wish' : 'offer') => {
     setEditorKey((current) => current + 1);
@@ -101,19 +95,7 @@ export default function ListingsScreen() {
               onComplete={() => listing.status === 'pending' ? acceptNextResponse(listing.id) : completeListing(listing.id)}
               onReactivate={() => reactivateListing(listing.id)}
             >
-            {listing.kind === 'offer' && !['completed', 'expired'].includes(getListingStatus(listing, now)) && matchingWishes(listing).length > 0 && (
-              <View style={styles.matchSection}>
-                <Text style={styles.matchKicker}>POSSIBLE MATCH</Text>
-                {matchingWishes(listing).map((wish) => {
-                  const groupId = wish.groupIds.find((id) => listing.groupIds.includes(id));
-                  const groupName = groups.find((group) => group.id === groupId)?.name;
-                  return <Pressable key={wish.id} onPress={() => router.navigate({ pathname: '/explore/listing/[id]', params: { id: wish.id } })} accessibilityRole="link" accessibilityLabel={`View request ${wish.title}`} style={styles.matchCard}>
-                    <Text style={styles.matchWish}>{wish.title}</Text>
-                    <Text style={styles.matchMeta}>{wish.owner}{groupName ? ` · ${groupName}` : ''}</Text>
-                  </Pressable>;
-                })}
-              </View>
-            )}
+            <PossibleMatches offer={listing} />
             </ListingCard>
           </View>
         ))}
@@ -139,11 +121,6 @@ const styles = StyleSheet.create({
   savedNotice: { backgroundColor: Palette.greenSoft, borderRadius: 5, paddingVertical: 10, paddingHorizontal: 12, marginBottom: 8, flexDirection: 'row', justifyContent: 'space-between' },
   savedText: { color: Palette.green, fontWeight: '700', fontSize: 12 },
   dismissText: { color: Palette.muted, fontSize: 11, fontWeight: '700' },
-  matchSection: { marginTop: 12, gap: 6 },
-  matchKicker: { color: Palette.coral, fontWeight: '900', letterSpacing: 1, fontSize: 9 },
-  matchCard: { padding: 12, borderRadius: 6, borderWidth: 1, borderColor: Palette.amber, backgroundColor: '#fffaf0' },
-  matchWish: { color: Palette.ink, fontSize: 12, fontWeight: '700' },
-  matchMeta: { color: Palette.muted, fontSize: 10, marginTop: 3 },
   toolbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 12, zIndex: 5 },
   emptyCard: { alignItems: 'flex-start', gap: 9, paddingVertical: 24 },
   emptyTitle: { fontFamily: 'Georgia', fontSize: 20, color: Palette.ink },

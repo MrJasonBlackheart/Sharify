@@ -6,7 +6,7 @@ import { ActionButton, Card, StatusLabel, Tag } from '@/components/app-controls'
 import { useAppSheets } from '@/components/app-sheets';
 import { PersonLink } from '@/components/person-link';
 import { Palette } from '@/constants/community-theme';
-import { getListingStatus, useCommunity, type Listing } from '@/state/community-context';
+import { formatExpiry, getListingStatus, useCommunity, type Listing } from '@/state/community-context';
 
 // Deterministic: roughly 75% of listings get an image placeholder.
 const hasImagePlaceholder = (id: string) => [...id].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 4 !== 0;
@@ -39,7 +39,7 @@ export function ListingCard({ listing, onEdit, onComplete, onReactivate, onRespo
           <View style={[styles.kindLabel, listing.kind === 'wish' ? styles.wishKind : styles.offerKind]}>
             <Text style={[styles.kindText, listing.kind === 'wish' ? styles.wishText : styles.offerText]}>{listing.kind === 'wish' ? 'REQUEST' : offerLabel[listing.offerType ?? 'give'].toUpperCase()}</Text>
           </View>
-          {!!listing.expires && <Text style={styles.metaText}>Until {listing.expires}</Text>}
+          {!!listing.expiresAt && status !== 'completed' && <Text style={styles.metaText}>{formatExpiry(listing.expiresAt, now)}</Text>}
           <StatusLabel status={status} />
         </View>
         <Text style={styles.title}>{listing.title}</Text>
