@@ -26,7 +26,7 @@ export function ProfileSheet({ name, onClose }: { name: string | null; onClose: 
         <ScrollView contentContainerStyle={styles.content}>
           <>
             <View style={styles.identity}><Avatar name={personName} size={64} /><Text style={styles.identityName}>{personName}</Text></View>
-            <ActionButton label={isBlocked ? 'Unblock this person' : 'Block this person'} onPress={() => (isBlocked ? unblockPerson(personName) : blockPerson(personName))} tone="light" small />
+            <ActionButton label={isBlocked ? 'Unblock this person' : 'Block this person'} onPress={() => (isBlocked ? unblockPerson(personName) : blockPerson(personName))} tone="light" />
             <SectionTitle title="Groups you share" />
             {sharedGroups.length ? sharedGroups.map((item) => (
               <View key={item.id} style={styles.row}><View style={[styles.dot, { backgroundColor: item.color }]} /><GroupLink id={item.id} style={styles.rowText} /></View>

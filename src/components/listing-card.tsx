@@ -76,14 +76,14 @@ export function ListingCard({ listing, onEdit, onComplete, onReactivate, onRespo
           {!listing.isMine && <View style={styles.ownerRow}><Text style={styles.owner}>Posted by</Text><PersonLink name={listing.owner} style={styles.ownerLink} /></View>}
           <View style={styles.actions}>
             {listing.isMine && !readOnly ? <>
-              {status === 'completed' || status === 'expired' ? <ActionButton label="Reactivate" onPress={onReactivate ?? (() => {})} tone="light" small icon="refresh" /> : (
-                <ActionButton label={status === 'pending' ? 'Accept next' : 'Mark completed'} onPress={onComplete ?? (() => {})} tone="light" small icon="check" disabled={status === 'pending' && !listing.responders?.length} />
+              {status === 'completed' || status === 'expired' ? <ActionButton label="Reactivate" onPress={onReactivate ?? (() => {})} tone="light" icon="refresh" /> : (
+                <ActionButton label={status === 'pending' ? 'Accept next' : 'Mark completed'} onPress={onComplete ?? (() => {})} tone="light" icon="check" disabled={status === 'pending' && !listing.responders?.length} />
               )}
-              <ActionButton label="Edit" onPress={onEdit ?? (() => {})} tone="light" small icon="edit" />
+              <ActionButton label="Edit" onPress={onEdit ?? (() => {})} tone="light" icon="edit" />
             </> : !listing.isMine ? <ActionButton
               label="Respond"
               onPress={(queuedPosition ? onViewMessage : listing.kind === 'offer' ? onRespond : onConnect) ?? (() => {})}
-              tone="dark" small icon="message"
+              tone="dark" icon="message"
               disabled={!queuedPosition && (status === 'completed' || status === 'expired')}
             /> : null}
           </View>

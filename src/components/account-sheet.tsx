@@ -59,7 +59,7 @@ export function AccountSheet({ visible, onClose, view = 'account' }: { visible: 
             <View style={styles.avatarRow}>
               <Avatar name="You" size={72} />
               <View style={styles.avatarActions}>
-                <ActionButton label={avatarUri ? 'Change photo' : 'Upload photo'} onPress={pickPhoto} tone="light" small />
+                <ActionButton label={avatarUri ? 'Change photo' : 'Upload photo'} onPress={pickPhoto} tone="light" />
                 {!!avatarUri && <Pressable onPress={() => setAvatarUri(undefined)} accessibilityRole="button"><Text style={styles.blockText}>Remove photo</Text></Pressable>}
               </View>
             </View>
