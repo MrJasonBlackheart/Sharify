@@ -1,10 +1,10 @@
+import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 
 import { ActionButton, AppHeader, Card } from '@/components/app-controls';
-import { GroupLink } from '@/components/group-link';
-import { PersonLink } from '@/components/person-link';
 import { ListingCard } from '@/components/listing-card';
+import { SearchFilter, matchesSearch, type ListingScope } from '@/components/search-filter';
 import { ListingEditor } from '@/components/listing-editor';
 import { Palette } from '@/constants/community-theme';
 import { navTitles } from '@/constants/navigation';
@@ -13,20 +13,21 @@ import { getListingStatus, useCommunity, type Listing, type ListingKind, type Ne
 const GRID_GAP = 14;
 
 const filters = [
-  { id: 'all', label: 'All' },
-  { id: 'offer', label: 'Offers' },
-  { id: 'wish', label: 'Requests' },
-  { id: 'completed', label: 'Completed' },
+  { id: 'active', label: 'Active' },
+  { id: 'archived', label: 'Archived' },
 ] as const;
 
 type Filter = typeof filters[number]['id'];
 
 export default function ListingsScreen() {
   const {
-    listings, now, addListing, updateListing,
-    completeListing, acceptNextResponse, reactivateListing, deleteListing, sendOfferMessage,
+    listings, groups, now, addListing, updateListing,
+    completeListing, acceptNextResponse, reactivateListing, deleteListing,
   } = useCommunity();
-  const [filter, setFilter] = useState<Filter>('all');
+  const [filter, setFilter] = useState<Filter>('active')
+  const [query, setQuery] = useState('');
+  const [scope, setScope] = useState<ListingScope>('All');
+  const [menuOpen, setMenuOpen] = useState(false);
   const [editorVisible, setEditorVisible] = useState(false);
   const [editing, setEditing] = useState<Listing | undefined>();
   const [editorKey, setEditorKey] = useState(0);
@@ -37,9 +38,8 @@ export default function ListingsScreen() {
   const mine = useMemo(() => listings.filter((listing) => listing.isMine), [listings]);
   const visibleListings = mine.filter((listing) => {
     const status = getListingStatus(listing, now);
-    if (filter === 'completed') return status === 'completed' || status === 'expired';
-    if (filter === 'all') return status !== 'completed' && status !== 'expired';
-    return listing.kind === filter && status !== 'completed' && status !== 'expired';
+    const archived = status === 'completed' || status === 'expired';
+    return (filter === 'archived' ? archived : !archived) && matchesSearch(listing, query, scope);
   });
 
   const matchingWishes = (offer: Listing) => listings.filter((listing) =>
@@ -48,7 +48,7 @@ export default function ListingsScreen() {
     listing.tags.some((tag) => offer.tags.includes(tag))
   );
 
-  const openNew = (kind: ListingKind = filter === 'wish' ? 'wish' : 'offer') => {
+  const openNew = (kind: ListingKind = scope === 'Requests' ? 'wish' : 'offer') => {
     setEditorKey((current) => current + 1);
     setEditing(undefined);
     setInitialKind(kind);
@@ -83,7 +83,11 @@ export default function ListingsScreen() {
           <View style={styles.filters}>
             {filters.map((item) => <Pressable key={item.id} onPress={() => setFilter(item.id)} accessibilityRole="button" style={[styles.filterButton, filter === item.id && styles.filterSelected]}><Text style={[styles.filterText, filter === item.id && styles.filterTextSelected]}>{item.label}</Text></Pressable>)}
           </View>
-          <ActionButton label="Add listing" icon="plus" onPress={() => openNew()} tone="dark" />
+        </View>
+
+        <View style={styles.toolbar}>
+          <SearchFilter query={query} onQueryChange={setQuery} scope={scope} onScopeChange={setScope} menuOpen={menuOpen} onMenuOpenChange={setMenuOpen} />
+          <ActionButton label="Add listing" icon="plus" onPress={() => openNew()} tone="dark" disabled={filter === 'archived'} />
         </View>
 
         {savedNotice ? <Pressable onPress={() => setSavedNotice('')} style={styles.savedNotice}><Text style={styles.savedText}>{savedNotice}</Text><Text style={styles.dismissText}>Dismiss</Text></Pressable> : null}
@@ -98,14 +102,15 @@ export default function ListingsScreen() {
               onReactivate={() => reactivateListing(listing.id)}
             >
             {listing.kind === 'offer' && !['completed', 'expired'].includes(getListingStatus(listing, now)) && matchingWishes(listing).length > 0 && (
-              <View style={styles.matchCard}>
-                <View style={styles.matchHeading}><Text style={styles.matchKicker}>TAG MATCH</Text><Text style={styles.matchTitle}>A request in your group may fit</Text></View>
+              <View style={styles.matchSection}>
+                <Text style={styles.matchKicker}>POSSIBLE MATCH</Text>
                 {matchingWishes(listing).map((wish) => {
                   const groupId = wish.groupIds.find((id) => listing.groupIds.includes(id));
-                  return <View key={wish.id} style={styles.matchRow}>
-                    <View style={styles.matchCopy}><Text style={styles.matchWish}>{wish.title}</Text><View style={styles.inline}><PersonLink name={wish.owner} style={styles.matchMeta} /><Text style={styles.matchMeta}> · </Text><GroupLink id={groupId} style={styles.matchMeta} /></View></View>
-                    <ActionButton label="Send message" onPress={() => sendOfferMessage(wish.id, listing.id)} tone="light" icon="message" />
-                  </View>;
+                  const groupName = groups.find((group) => group.id === groupId)?.name;
+                  return <Pressable key={wish.id} onPress={() => router.navigate({ pathname: '/explore/listing/[id]', params: { id: wish.id } })} accessibilityRole="link" accessibilityLabel={`View request ${wish.title}`} style={styles.matchCard}>
+                    <Text style={styles.matchWish}>{wish.title}</Text>
+                    <Text style={styles.matchMeta}>{wish.owner}{groupName ? ` · ${groupName}` : ''}</Text>
+                  </Pressable>;
                 })}
               </View>
             )}
@@ -113,7 +118,7 @@ export default function ListingsScreen() {
           </View>
         ))}
         </View>
-        {!visibleListings.length && <Card style={styles.emptyCard}><Text style={styles.emptyTitle}>Nothing in this view yet</Text><Text style={styles.emptyBody}>Add an offer or a request and choose which groups can see it.</Text><ActionButton label="Create a listing" icon="plus" onPress={() => openNew()} /></Card>}
+        {!visibleListings.length && <Card style={styles.emptyCard}><Text style={styles.emptyTitle}>Nothing in this view yet</Text><Text style={styles.emptyBody}>Add an offer or a request and choose which groups can see it.</Text><ActionButton label="Create a listing" icon="plus" onPress={() => openNew()} disabled={filter === 'archived'} /></Card>}
 
       </ScrollView>
       <ListingEditor key={editorKey} visible={editorVisible} onClose={() => { setEditorVisible(false); setEditing(undefined); }} editing={editing} initialKind={initialKind} onSave={saveListing} onDelete={deleteListing_} />
@@ -134,15 +139,12 @@ const styles = StyleSheet.create({
   savedNotice: { backgroundColor: Palette.greenSoft, borderRadius: 5, paddingVertical: 10, paddingHorizontal: 12, marginBottom: 8, flexDirection: 'row', justifyContent: 'space-between' },
   savedText: { color: Palette.green, fontWeight: '700', fontSize: 12 },
   dismissText: { color: Palette.muted, fontSize: 11, fontWeight: '700' },
-  matchCard: { marginTop: 12, padding: 12, borderRadius: 6, borderWidth: 1, borderColor: Palette.amber, backgroundColor: '#fffaf0' },
-  matchHeading: { marginBottom: 7 },
+  matchSection: { marginTop: 12, gap: 6 },
   matchKicker: { color: Palette.coral, fontWeight: '900', letterSpacing: 1, fontSize: 9 },
-  matchTitle: { color: Palette.ink, fontWeight: '700', fontSize: 13, marginTop: 3 },
-  matchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, borderTopWidth: 1, borderTopColor: Palette.line, paddingTop: 9, marginTop: 8 },
-  matchCopy: { flex: 1 },
+  matchCard: { padding: 12, borderRadius: 6, borderWidth: 1, borderColor: Palette.amber, backgroundColor: '#fffaf0' },
   matchWish: { color: Palette.ink, fontSize: 12, fontWeight: '700' },
-  inline: { flexDirection: 'row', flexWrap: 'wrap' },
   matchMeta: { color: Palette.muted, fontSize: 10, marginTop: 3 },
+  toolbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 12, zIndex: 5 },
   emptyCard: { alignItems: 'flex-start', gap: 9, paddingVertical: 24 },
   emptyTitle: { fontFamily: 'Georgia', fontSize: 20, color: Palette.ink },
   emptyBody: { color: Palette.muted, fontSize: 12, lineHeight: 18, marginBottom: 5 },

@@ -38,6 +38,7 @@ export function ListingCard({ listing, onEdit, onComplete, onReactivate, onRespo
           <View style={[styles.kindLabel, listing.kind === 'wish' ? styles.wishKind : styles.offerKind]}>
             <Text style={[styles.kindText, listing.kind === 'wish' ? styles.wishText : styles.offerText]}>{listing.kind === 'wish' ? 'REQUEST' : offerLabel[listing.offerType ?? 'give'].toUpperCase()}</Text>
           </View>
+          {!!listing.expires && <Text style={styles.metaText}>Until {listing.expires}</Text>}
           <StatusLabel status={status} />
         </View>
         <Text style={styles.title}>{listing.title}</Text>
@@ -58,10 +59,7 @@ export function ListingCard({ listing, onEdit, onComplete, onReactivate, onRespo
               </Pressable>
             )) : <Text style={styles.metaText}>Private group</Text>}
           </View>
-          {listing.kind === 'offer' && <Text style={styles.metaText}>{listing.quantity} {listing.quantity === 1 ? 'recipient' : 'recipients'}</Text>}
           {!!listing.acceptedCount && <Text style={styles.metaText}>{listing.acceptedCount}/{listing.quantity} accepted</Text>}
-          {listing.expires && <Text style={styles.metaText}>Until {listing.expires}</Text>}
-          {!listing.expires && listing.kind === 'offer' && <Text style={styles.metaText}>No expiry</Text>}
         </View>
 
         {listing.isMine && !readOnly && !!listing.responders?.length && listing.status !== 'completed' && (
@@ -77,7 +75,7 @@ export function ListingCard({ listing, onEdit, onComplete, onReactivate, onRespo
           <View style={styles.actions}>
             {listing.isMine && !readOnly ? <>
               {status === 'completed' || status === 'expired' ? <ActionButton label="Reactivate" onPress={onReactivate ?? (() => {})} tone="light" icon="refresh" /> : (
-                <ActionButton label={status === 'pending' ? 'Accept next' : 'Mark completed'} onPress={onComplete ?? (() => {})} tone="light" icon="check" disabled={status === 'pending' && !listing.responders?.length} />
+                <ActionButton label={status === 'pending' ? 'Accept next' : 'Remove'} onPress={onComplete ?? (() => {})} tone="light" icon="check" disabled={status === 'pending' && !listing.responders?.length} />
               )}
               <ActionButton label="Edit" onPress={onEdit ?? (() => {})} tone="light" icon="edit" />
             </> : !listing.isMine ? <ActionButton
