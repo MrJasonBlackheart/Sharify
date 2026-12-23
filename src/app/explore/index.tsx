@@ -107,6 +107,7 @@ export default function ActivityScreen() {
             <ListingCard
               listing={listing}
               readOnly
+              showOwnPoster
               onRespond={() => respond(listing)}
               queuedPosition={responsePositions[listing.id]}
               onViewMessage={() => viewMessage(listing.id)}
