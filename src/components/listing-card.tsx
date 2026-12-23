@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -26,10 +27,17 @@ export function ListingCard({ listing, onEdit, onComplete, onReactivate, onRespo
   showOwnPoster?: boolean;
   children?: ReactNode;
 }) {
-  const { groups, now } = useCommunity();
+  const { groups, now, conversations, startConversation } = useCommunity();
   const status = getListingStatus(listing, now);
   const { openGroup } = useAppSheets();
   const sharedGroups = listing.groupIds.flatMap((id) => groups.find((group) => group.id === id) ?? []);
+
+  const conversationWith = (person: string) => conversations.find((item) => item.person === person);
+  const hasReplied = (person: string) => !!conversationWith(person)?.messages.some((message) => message.mine);
+  const openResponder = (person: string) => {
+    const conversationId = conversationWith(person)?.id ?? startConversation(person, sharedGroups[0]?.name ?? 'Shared group');
+    if (conversationId) router.navigate({ pathname: '/messages', params: { conversationId } });
+  };
 
   return (
     <Card style={styles.card}>
@@ -66,7 +74,7 @@ export function ListingCard({ listing, onEdit, onComplete, onReactivate, onRespo
         {listing.isMine && !readOnly && !!listing.responders?.length && listing.status !== 'completed' && (
           <View style={styles.queue}>
             <Text style={styles.queueTitle}>Responses</Text>
-            {listing.responders.map((person, index) => <View key={`${listing.id}-${index}`} style={styles.ownerRow}><Text style={styles.queuePerson}>{index + 1}.</Text><PersonLink name={person} style={styles.queuePerson} />{index < (listing.acceptedCount ?? 0) && <Text style={styles.queuePerson}>· accepted</Text>}</View>)}
+            {listing.responders.map((person, index) => <View key={`${listing.id}-${index}`} style={styles.ownerRow}><Text style={styles.queuePerson}>{index + 1}.</Text><Pressable onPress={() => openResponder(person)} accessibilityRole="link" accessibilityLabel={`Open message from ${person}`}><Text style={styles.responderLink}>{person}</Text></Pressable>{hasReplied(person) && <Text style={styles.replied}>Replied</Text>}{index < (listing.acceptedCount ?? 0) && <Text style={styles.queuePerson}>· accepted</Text>}</View>)}
           </View>
         )}
         {!!queuedPosition && <View style={styles.yourPosition}><Text style={styles.positionText}>You are #{queuedPosition} in line</Text></View>}
@@ -77,7 +85,7 @@ export function ListingCard({ listing, onEdit, onComplete, onReactivate, onRespo
           <View style={styles.actions}>
             {listing.isMine && !readOnly ? <>
               {status === 'completed' || status === 'expired' ? <ActionButton label="Reactivate" onPress={onReactivate ?? (() => {})} tone="light" icon="refresh" /> : (
-                <ActionButton label={status === 'pending' ? 'Accept next' : 'Remove'} onPress={onComplete ?? (() => {})} tone="light" icon="check" disabled={status === 'pending' && !listing.responders?.length} />
+                <ActionButton label="Remove" onPress={onComplete ?? (() => {})} tone="light" icon="check" />
               )}
               <ActionButton label="Edit" onPress={onEdit ?? (() => {})} tone="light" icon="edit" />
             </> : !listing.isMine ? <ActionButton
@@ -115,6 +123,8 @@ const styles = StyleSheet.create({
   metaText: { color: Palette.muted, fontSize: 10, fontWeight: '600' },
   queue: { backgroundColor: Palette.amberSoft, padding: 10, borderRadius: 5, marginTop: 11, flexDirection: 'row', flexWrap: 'wrap', gap: 10, alignItems: 'center' },
   queueTitle: { color: Palette.ink, fontSize: 10, fontWeight: '900', marginRight: 2 },
+  responderLink: { color: Palette.green, fontSize: 11, fontWeight: '800', textDecorationLine: 'underline' },
+  replied: { color: Palette.green, backgroundColor: Palette.greenSoft, borderRadius: 4, paddingHorizontal: 6, paddingVertical: 2, fontSize: 9, fontWeight: '900', overflow: 'hidden' },
   queuePerson: { color: Palette.ink, fontSize: 11 },
   yourPosition: { backgroundColor: Palette.blueSoft, paddingHorizontal: 10, paddingVertical: 8, borderRadius: 5, marginTop: 10, alignSelf: 'flex-start' },
   positionText: { color: Palette.blue, fontSize: 11, fontWeight: '800' },

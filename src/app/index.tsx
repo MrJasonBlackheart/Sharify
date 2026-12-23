@@ -22,7 +22,7 @@ type Filter = typeof filters[number]['id'];
 export default function ListingsScreen() {
   const {
     listings, now, addListing, updateListing,
-    completeListing, acceptNextResponse, reactivateListing, deleteListing,
+    completeListing, reactivateListing, deleteListing,
   } = useCommunity();
   const [filter, setFilter] = useState<Filter>('active')
   const [query, setQuery] = useState('');
@@ -92,7 +92,7 @@ export default function ListingsScreen() {
             <ListingCard
               listing={listing}
               onEdit={() => { setEditorKey((current) => current + 1); setEditing(listing); setEditorVisible(true); }}
-              onComplete={() => listing.status === 'pending' ? acceptNextResponse(listing.id) : completeListing(listing.id)}
+              onComplete={() => completeListing(listing.id)}
               onReactivate={() => reactivateListing(listing.id)}
             >
             <PossibleMatches offer={listing} />
