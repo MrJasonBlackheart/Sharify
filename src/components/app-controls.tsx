@@ -86,7 +86,7 @@ export function Tag({ children, color = 'green' }: { children: string; color?: '
 export function StatusLabel({ status }: { status: 'available' | 'pending' | 'completed' | 'expired' }) {
   if (status === 'available') return null;
   const tone = status === 'pending' ? styles.statusPending : styles.statusCompleted;
-  const label = status === 'pending' ? 'In progress' : status === 'expired' ? 'Expired' : 'Completed';
+  const label = status === 'pending' ? 'In progress' : status === 'expired' ? 'Expired' : 'Archived';
   return <View style={[styles.status, tone]}><Text style={styles.statusText}>{label}</Text></View>;
 }
 
