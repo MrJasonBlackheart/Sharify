@@ -87,6 +87,17 @@ export interface NewListing {
   photoUri?: string;
 }
 
+export function formatExpiry(expiresAt: number, now: number) {
+  const remaining = expiresAt - (now || Date.now());
+  if (remaining <= 0) return 'Expired';
+  const minutes = Math.ceil(remaining / 60_000);
+  if (minutes < 60) return `Expires in ${minutes}m`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `Expires in ${hours}h`;
+  const days = Math.floor(hours / 24);
+  return `Expires in ${days} ${days === 1 ? 'day' : 'days'}`;
+}
+
 export function getListingStatus(listing: Listing, now: number): ListingStatus {
   if (listing.status !== 'completed' && listing.expiresAt && now >= listing.expiresAt) return 'expired';
   return listing.status;
@@ -139,12 +150,15 @@ const initialGroups: Group[] = [
   { id: 'pantry', name: 'Pantry Circle', members: 31, color: '#b76453', canInvite: true, isCreator: false, creator: 'Nico', description: 'Pantry staples and food sharing for anyone who needs a hand.', memberNames: ['Nico', 'Sam', 'Inez', 'You'] },
 ];
 
+const seedNow = Date.now();
+const inHours = (hours: number) => seedNow + hours * 3_600_000;
+
 const initialListings: Listing[] = [
   {
     id: 'offer-tomatoes', kind: 'offer', owner: 'Mara', isMine: false,
     title: 'Garden tomatoes, ready today', description: 'Four small bags from the backyard. Pick up before the evening.',
     offerType: 'give', tags: ['food', 'produce', 'garden'], groupIds: ['maple', 'pantry'],
-    status: 'available', expires: 'Today, 6 pm', quantity: 4, responses: 1,
+    status: 'available', expires: 'Today, 6 pm', expiresAt: inHours(6), quantity: 4, responses: 1,
   },
   {
     id: 'wish-soup', kind: 'wish', owner: 'You', isMine: true,
@@ -160,13 +174,13 @@ const initialListings: Listing[] = [
     id: 'offer-soup', kind: 'offer', owner: 'Nico', isMine: false,
     title: 'Soup and pantry staples', description: 'A few unopened cans available from the community shelf.',
     offerType: 'give', tags: ['food', 'pantry'], groupIds: ['pantry'],
-    status: 'available', expires: 'Tomorrow', quantity: 3, responses: 0,
+    status: 'available', expires: 'Tomorrow', expiresAt: inHours(24), quantity: 3, responses: 0,
   },
   {
     id: 'offer-saw', kind: 'offer', owner: 'Daniel', isMine: false,
     title: 'Table saw, weekend loan', description: 'Clean and working. Happy to show you how it is set up.',
     offerType: 'lend', tags: ['tools', 'woodworking', 'workshop'], groupIds: ['tools'],
-    status: 'available', expires: 'In 5 days', quantity: 1, responses: 2, responders: ['Iris', 'Noah'],
+    status: 'available', expires: 'In 5 days', expiresAt: inHours(120), quantity: 1, responses: 2, responders: ['Iris', 'Noah'],
   },
   {
     id: 'wish-workbench', kind: 'wish', owner: 'Mara', isMine: false,
@@ -178,13 +192,13 @@ const initialListings: Listing[] = [
     id: 'mine-seedlings', kind: 'offer', owner: 'You', isMine: true,
     title: 'Starter plants for a sunny sill', description: 'Basil and marigold seedlings in reused pots.',
     offerType: 'give', tags: ['garden', 'plants'], groupIds: ['maple'],
-    status: 'available', expires: 'In 3 days', quantity: 5, responses: 0,
+    status: 'available', expires: 'In 3 days', expiresAt: inHours(72), quantity: 5, responses: 0,
   },
   {
     id: 'mine-compost-bin', kind: 'offer', owner: 'You', isMine: true,
     title: 'Rolling compost bin', description: 'Clean and ready to lend for a few weeks.',
     offerType: 'lend', tags: ['garden', 'home'], groupIds: ['maple'],
-    status: 'pending', expires: 'In 2 weeks', quantity: 1, acceptedCount: 0, responses: 2, responders: ['Ari', 'Morgan'],
+    status: 'pending', expires: 'In 2 weeks', expiresAt: inHours(336), quantity: 1, acceptedCount: 0, responses: 2, responders: ['Ari', 'Morgan'],
   },
   {
     id: 'mine-workshop', kind: 'offer', owner: 'You', isMine: true,

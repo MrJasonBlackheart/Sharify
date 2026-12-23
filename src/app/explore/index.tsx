@@ -5,6 +5,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View, type LayoutChange
 import { ActionButton, AppHeader, Card } from '@/components/app-controls';
 import { GroupManagerSheet } from '@/components/group-manager-sheet';
 import { ListingEditor } from '@/components/listing-editor';
+import { PossibleMatches } from '@/components/possible-matches';
 import { ListingCard } from '@/components/listing-card';
 import { SearchFilter, matchesSearch, type ListingScope } from '@/components/search-filter';
 import { Palette } from '@/constants/community-theme';
@@ -112,7 +113,9 @@ export default function ActivityScreen() {
               queuedPosition={responsePositions[listing.id]}
               onViewMessage={() => viewMessage(listing.id)}
               onConnect={listing.kind === 'wish' && !listing.isMine ? () => setConnectingWish(listing) : undefined}
-            />
+            >
+              <PossibleMatches offer={listing} />
+            </ListingCard>
           </View>
         ))}
         </View>
