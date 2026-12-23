@@ -8,6 +8,9 @@ import { PersonLink } from '@/components/person-link';
 import { Palette } from '@/constants/community-theme';
 import { getListingStatus, useCommunity, type Listing } from '@/state/community-context';
 
+// Deterministic: roughly 75% of listings get an image placeholder.
+const hasImagePlaceholder = (id: string) => [...id].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 4 !== 0;
+
 const offerLabel = { give: 'Give away', lend: 'Lend', swap: 'Swap', service: 'Service / resource' } as const;
 
 export function ListingCard({ listing, onEdit, onComplete, onReactivate, onRespond, onViewMessage, onConnect, queuedPosition, readOnly = false, children }: {
@@ -29,6 +32,7 @@ export function ListingCard({ listing, onEdit, onComplete, onReactivate, onRespo
 
   return (
     <Card style={styles.card}>
+      {hasImagePlaceholder(listing.id) && <View style={styles.imagePlaceholder} />}
       <View style={styles.content}>
         <View style={styles.topline}>
           <View style={[styles.kindLabel, listing.kind === 'wish' ? styles.wishKind : styles.offerKind]}>
@@ -76,7 +80,12 @@ export function ListingCard({ listing, onEdit, onComplete, onReactivate, onRespo
                 <ActionButton label={status === 'pending' ? 'Accept next' : 'Mark completed'} onPress={onComplete ?? (() => {})} tone="light" small icon="check" disabled={status === 'pending' && !listing.responders?.length} />
               )}
               <ActionButton label="Edit" onPress={onEdit ?? (() => {})} tone="light" small icon="edit" />
-            </> : !listing.isMine && listing.kind === 'offer' ? <ActionButton label={queuedPosition ? 'View message' : 'Respond'} onPress={(queuedPosition ? onViewMessage : onRespond) ?? (() => {})} tone="dark" small icon="message" disabled={!queuedPosition && listing.status === 'completed'} /> : !listing.isMine && onConnect ? <ActionButton label="Connect an offer" onPress={onConnect} tone="dark" small icon="message" /> : null}
+            </> : !listing.isMine ? <ActionButton
+              label="Respond"
+              onPress={(queuedPosition ? onViewMessage : listing.kind === 'offer' ? onRespond : onConnect) ?? (() => {})}
+              tone="dark" small icon="message"
+              disabled={!queuedPosition && (status === 'completed' || status === 'expired')}
+            /> : null}
           </View>
         </View>
       </View>
@@ -87,6 +96,7 @@ export function ListingCard({ listing, onEdit, onComplete, onReactivate, onRespo
 
 const styles = StyleSheet.create({
   card: { marginBottom: 11 },
+  imagePlaceholder: { height: 120, borderRadius: 6, backgroundColor: '#e9e9e6', marginBottom: 12 },
   content: { minWidth: 0 },
   topline: { flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 9 },
   kindLabel: { borderRadius: 4, paddingHorizontal: 7, paddingVertical: 4 },

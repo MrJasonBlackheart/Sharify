@@ -5,7 +5,7 @@ import { AppHeader } from '@/components/app-controls';
 import { useAppSheets } from '@/components/app-sheets';
 import { Avatar } from '@/components/person-link';
 import { Palette } from '@/constants/community-theme';
-import { useCommunity } from '@/state/community-context';
+import { groupMemberNames, useCommunity } from '@/state/community-context';
 
 export default function GroupMembersPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -21,13 +21,12 @@ export default function GroupMembersPage() {
         <Text style={styles.backText}>← Back</Text>
       </Pressable>
       {!group && <Text style={styles.muted}>This group is not available.</Text>}
-      {group?.memberNames.map((name) => (
+      {(group ? groupMemberNames(group) : []).map((name) => (
         <Pressable key={name} onPress={() => openPerson(name)} accessibilityRole="link" style={styles.row}>
           <Avatar name={name} size={30} /><Text style={styles.rowText}>{label(name)}</Text>
-          {name === group.creator && <Text style={styles.kind}>STARTED GROUP</Text>}
+          {name === group?.creator && <Text style={styles.kind}>STARTED GROUP</Text>}
         </Pressable>
       ))}
-      {group && group.members > group.memberNames.length && <Text style={styles.muted}>and {group.members - group.memberNames.length} more members</Text>}
     </ScrollView>
   );
 }

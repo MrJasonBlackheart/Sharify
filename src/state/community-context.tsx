@@ -221,6 +221,24 @@ const builtInTags = [
   'woodworking', 'workshop',
 ];
 
+const memberPool = [
+  'Ada', 'Bea', 'Cal', 'Dev', 'Elena', 'Finn', 'Gia', 'Hugo', 'Iris', 'Jonah', 'Kira', 'Leo', 'Maya', 'Nia', 'Omar',
+  'Pia', 'Quinn', 'Rosa', 'Sasha', 'Theo', 'Uma', 'Vik', 'Wes', 'Xena', 'Yara', 'Zane', 'Abel', 'Bram', 'Cleo', 'Dara',
+  'Esme', 'Felix', 'Greta', 'Hana', 'Ivo', 'Jade', 'Kofi', 'Lena', 'Milo', 'Nell', 'Otto', 'Pearl', 'Remy', 'Sage', 'Tara',
+  'Uri', 'Vera', 'Wade', 'Yusuf', 'Zora',
+];
+
+// Fictional filler so the member list matches the group's member count.
+export function groupMemberNames(group: Group) {
+  const names = [...group.memberNames];
+  for (let index = 0; names.length < group.members; index += 1) {
+    const base = memberPool[index % memberPool.length];
+    const name = index < memberPool.length ? base : `${base} ${String.fromCharCode(65 + (Math.floor(index / memberPool.length) % 26))}.`;
+    if (!names.includes(name)) names.push(name);
+  }
+  return names;
+}
+
 const CommunityContext = createContext<CommunityContextValue | null>(null);
 
 export function CommunityProvider({ children }: PropsWithChildren) {

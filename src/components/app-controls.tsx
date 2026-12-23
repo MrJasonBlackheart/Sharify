@@ -20,10 +20,11 @@ export const icons = {
   message: { ios: 'bubble.left', android: 'chat_bubble_outline', web: 'chat_bubble_outline' },
   send: { ios: 'paperplane', android: 'send', web: 'send' },
   settings: { ios: 'gearshape', android: 'settings', web: 'settings' },
+  filter: { ios: 'line.3.horizontal.decrease', android: 'filter_list', web: 'filter_list' },
 } as const;
 export type IconKey = keyof typeof icons;
 
-export function AppHeader({ title }: { title: string }) {
+export function AppHeader({ title, action }: { title: string; action?: ReactNode }) {
   const { notifications } = useCommunity();
   const { openNotifications, openProfile, openSettings } = useAppSheets();
   // On web these live in the nav bar; native tabs cannot host extra buttons.
@@ -33,6 +34,7 @@ export function AppHeader({ title }: { title: string }) {
     <View style={styles.header}>
       <View style={styles.titleRow}>
         <Text style={styles.pageTitle}>{title}</Text>
+        {action}
         {showActions && <View style={styles.headerActions}>
           <IconButton label={navTitles.notifications} icon="bell" onPress={openNotifications} badge={notifications.filter((item) => !item.read).length} borderless />
           <IconButton label={navTitles.profile} icon="profile" onPress={openProfile} borderless />

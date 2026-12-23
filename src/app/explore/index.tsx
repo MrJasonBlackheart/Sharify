@@ -1,28 +1,50 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { ActionButton, AppHeader, Card } from '@/components/app-controls';
+import { ActionButton, AppHeader, Card, IconButton } from '@/components/app-controls';
 import { GroupManagerSheet } from '@/components/group-manager-sheet';
+import { ListingEditor } from '@/components/listing-editor';
 import { ListingCard } from '@/components/listing-card';
 import { Palette } from '@/constants/community-theme';
 import { navTitles } from '@/constants/navigation';
-import { getListingStatus, useCommunity, type Listing } from '@/state/community-context';
+import { getListingStatus, useCommunity, type Listing, type NewListing } from '@/state/community-context';
+
+const scopes = ['All', 'Offers', 'Requests', 'Yours'] as const;
 
 export default function ActivityScreen() {
   const {
     groups, listings, conversations, now, selectedGroupId, setSelectedGroupId, responsePositions,
-    beginResponse, sendOfferMessage, displayName,
+    beginResponse, sendOfferMessage, displayName, addListing,
   } = useCommunity();
   const group = groups.find((item) => item.id === selectedGroupId);
   const label = (name: string) => (name === 'You' ? `${displayName} (you)` : name);
   const [groupManagerVisible, setGroupManagerVisible] = useState(false);
   const [connectingWish, setConnectingWish] = useState<Listing | null>(null);
   const [notice, setNotice] = useState('');
+  const [query, setQuery] = useState('');
+  const [scope, setScope] = useState<typeof scopes[number]>('All');
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [editorVisible, setEditorVisible] = useState(false);
+  const [editorKey, setEditorKey] = useState(0);
 
-  const feed = useMemo(() => listings.filter((listing) =>
+  const groupListings = useMemo(() => listings.filter((listing) =>
     !['completed', 'expired'].includes(getListingStatus(listing, now)) && (selectedGroupId === 'all' || listing.groupIds.includes(selectedGroupId))
   ), [listings, now, selectedGroupId]);
+
+  const feed = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    return groupListings.filter((listing) =>
+      (scope === 'All' || (scope === 'Offers' && listing.kind === 'offer') || (scope === 'Requests' && listing.kind === 'wish') || (scope === 'Yours' && listing.isMine)) &&
+      (!needle || [listing.title, listing.description, listing.owner, ...listing.tags].some((text) => text?.toLowerCase().includes(needle)))
+    );
+  }, [groupListings, query, scope]);
+
+  const saveListing = (draft: NewListing) => {
+    addListing(draft);
+    setEditorVisible(false);
+    setNotice('Your listing is live in the selected groups.');
+  };
 
   const matchingOffers = connectingWish ? listings.filter((listing) =>
     listing.isMine && listing.kind === 'offer' && !['completed', 'expired'].includes(getListingStatus(listing, now)) &&
@@ -49,28 +71,41 @@ export default function ActivityScreen() {
   return (
     <>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.page}>
-        <AppHeader title={navTitles.groups} />
+        <AppHeader title={navTitles.groups} action={<View style={styles.headerAction}><ActionButton label="Manage groups" icon="edit" onPress={() => setGroupManagerVisible(true)} tone="light" small /></View>} />
 
         <View style={styles.groupSelectorRow}>
           <ScrollView horizontal style={styles.groupScroll} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.groupChoices}>
-            <Pressable onPress={() => setSelectedGroupId('all')} style={[styles.groupChoice, selectedGroupId === 'all' && styles.groupChoiceSelected]}><Text style={[styles.groupChoiceText, selectedGroupId === 'all' && styles.groupChoiceTextSelected]}>All groups</Text></Pressable>
+            <Pressable onPress={() => setSelectedGroupId('all')} style={[styles.groupChoice, selectedGroupId === 'all' && styles.groupChoiceSelected]}><Text style={[styles.groupChoiceText, selectedGroupId === 'all' && styles.groupChoiceTextSelected]}>All</Text></Pressable>
             {groups.map((group) => <Pressable key={group.id} onPress={() => setSelectedGroupId(group.id)} style={[styles.groupChoice, selectedGroupId === group.id && styles.groupChoiceSelected]}><View style={[styles.groupDot, { backgroundColor: group.color }]} /><Text style={[styles.groupChoiceText, selectedGroupId === group.id && styles.groupChoiceTextSelected]}>{group.name}</Text></Pressable>)}
           </ScrollView>
-          <ActionButton label="Manage groups" icon="edit" onPress={() => setGroupManagerVisible(true)} tone="light" small />
         </View>
 
-        {group && <>
-          <View style={styles.identity}>
-            <View style={[styles.groupMark, { backgroundColor: group.color }]}><Text style={styles.groupInitial}>{group.name.slice(0, 1)}</Text></View>
-            <Text style={styles.description}>{group.description}</Text>
+        <View style={styles.toolbar}>
+          <View style={styles.searchWrap}>
+            <TextInput value={query} onChangeText={setQuery} placeholder="Search" placeholderTextColor={Palette.muted} accessibilityLabel="Search listings" style={styles.search} />
+            <View>
+              <IconButton label={`Filter: ${scope}`} icon="filter" onPress={() => setMenuOpen((open) => !open)} />
+              {menuOpen && <View style={styles.menu}>
+                {scopes.map((item) => <Pressable key={item} onPress={() => { setScope(item); setMenuOpen(false); }} accessibilityRole="menuitem" style={[styles.menuItem, scope === item && styles.menuItemSelected]}><Text style={[styles.menuText, scope === item && styles.menuTextSelected]}>{item}</Text></Pressable>)}
+              </View>}
+            </View>
           </View>
+          <ActionButton label="Add listing" icon="plus" onPress={() => { setEditorKey((current) => current + 1); setEditorVisible(true); }} tone="dark" />
+        </View>
+
+        {group && (
           <View style={styles.facts}>
+            <View style={styles.identity}>
+              <View style={[styles.groupMark, { backgroundColor: group.color }]}><Text style={styles.groupInitial}>{group.name.slice(0, 1)}</Text></View>
+              <Text style={styles.groupName}>{group.name}</Text>
+            </View>
+            <Text style={styles.description}>{group.description}</Text>
             <Text style={styles.fact}>Started by <Text style={styles.factStrong}>{label(group.creator)}</Text></Text>
             <Text style={styles.fact}>{group.members} {group.members === 1 ? 'member' : 'members'}{' · '}<Text onPress={() => router.navigate({ pathname: '/explore/members/[id]', params: { id: group.id } })} accessibilityRole="link" style={styles.seeAll}>See all</Text></Text>
             <Text style={styles.fact}>{group.canInvite ? 'Any member can invite' : 'Only the creator invites'}</Text>
-            <Text style={styles.fact}>{feed.length} active {feed.length === 1 ? 'listing' : 'listings'}</Text>
+            <Text style={styles.fact}>{groupListings.length} active {groupListings.length === 1 ? 'listing' : 'listings'}</Text>
           </View>
-        </>}
+        )}
 
         {notice ? <Pressable onPress={() => setNotice('')} style={styles.notice}><Text style={styles.noticeText}>{notice}</Text><Text style={styles.dismiss}>x</Text></Pressable> : null}
         {feed.map((listing) => (
@@ -88,6 +123,7 @@ export default function ActivityScreen() {
         {!feed.length && <Card style={styles.empty}><Text style={styles.emptyTitle}>A quiet group, for now</Text><Text style={styles.emptyCopy}>New offers and requests shared here will appear in this feed.</Text></Card>}
       </ScrollView>
 
+      <ListingEditor key={editorKey} visible={editorVisible} onClose={() => setEditorVisible(false)} onSave={saveListing} />
       <GroupManagerSheet visible={groupManagerVisible} onClose={() => setGroupManagerVisible(false)} />
 
       <Modal visible={!!connectingWish} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setConnectingWish(null)}>
@@ -116,11 +152,21 @@ const styles = StyleSheet.create({
   groupDot: { width: 8, height: 8, borderRadius: 4 },
   groupChoiceText: { color: Palette.muted, fontSize: 11, fontWeight: '700' },
   groupChoiceTextSelected: { color: Palette.white },
-  identity: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 10 },
-  groupMark: { width: 56, height: 56, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  groupInitial: { color: Palette.white, fontFamily: 'Georgia', fontSize: 28 },
-  description: { flex: 1, color: Palette.muted, fontSize: 13, lineHeight: 19 },
-  facts: { gap: 5, padding: 12, borderRadius: 6, backgroundColor: Palette.greenSoft, marginBottom: 12 },
+  headerAction: { flexShrink: 0 },
+  toolbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 12, zIndex: 5 },
+  searchWrap: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: 420 },
+  search: { flex: 1, minHeight: 38, paddingHorizontal: 12, borderRadius: 6, borderWidth: 1, borderColor: Palette.line, backgroundColor: Palette.paper, color: Palette.ink, fontSize: 12 },
+  menu: { position: 'absolute', top: 44, left: 0, minWidth: 130, padding: 4, borderRadius: 6, borderWidth: 1, borderColor: Palette.line, backgroundColor: Palette.paper, zIndex: 10 },
+  menuItem: { paddingVertical: 8, paddingHorizontal: 10, borderRadius: 4 },
+  menuItemSelected: { backgroundColor: Palette.greenSoft },
+  menuText: { color: Palette.ink, fontSize: 12 },
+  menuTextSelected: { fontWeight: '800' },
+  groupName: { flex: 1, color: Palette.ink, fontFamily: 'Georgia', fontSize: 22 },
+  identity: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  groupMark: { width: 45, height: 45, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+  groupInitial: { color: Palette.white, fontFamily: 'Georgia', fontSize: 22 },
+  description: { color: Palette.muted, fontSize: 13, lineHeight: 19 },
+  facts: { gap: 6, padding: 14, borderRadius: 6, backgroundColor: Palette.greenSoft, marginBottom: 12 },
   fact: { color: Palette.ink, fontSize: 12 },
   factStrong: { fontWeight: '800' },
   seeAll: { color: Palette.green, fontWeight: '800', textDecorationLine: 'underline' },
