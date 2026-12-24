@@ -127,7 +127,7 @@ const styles = StyleSheet.create({
   dialogActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 6 },
   root: { flex: 1, backgroundColor: Palette.canvas },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 22, paddingVertical: 17, backgroundColor: Palette.paper, borderBottomWidth: 1, borderColor: Palette.line },
-  title: { color: Palette.ink, fontFamily: 'Georgia', fontSize: 25 },
+  title: { color: Palette.ink, fontFamily: 'Georgia', fontSize: 30 },
   close: { width: 36, height: 36, borderRadius: 18, backgroundColor: Palette.canvas, alignItems: 'center', justifyContent: 'center' },
   closeText: { color: Palette.ink, fontSize: 18, fontWeight: '700' },
   content: { padding: 22, gap: 9, paddingBottom: 40, maxWidth: 760, width: '100%', alignSelf: 'center' },

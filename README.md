@@ -35,3 +35,7 @@ npm run lint
 All member names, groups, listings, matches, messages, and preferences are fictional demo data held in app memory. They reset when the app restarts and are not sent to a server. Selecting a photo may leave a temporary copy in the operating system or browser cache; this prototype does not upload it. No analytics, precise location, payment data, email address, or phone number is collected.
 
 This is not a production-ready secure service. Do not enter real personal information. Before launch, the project needs a security and privacy design, real authentication and authorization, group-scoped server enforcement, data retention and deletion policies, and working notification delivery.
+
+## About page
+
+The About page (menu item beneath Settings) has a draft description of Sharify and a placeholder Donate button. The button does not link anywhere or handle payments; it only shows a prototype notice.

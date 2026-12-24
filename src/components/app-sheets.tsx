@@ -1,5 +1,6 @@
 import { createContext, useContext, useMemo, useState, type PropsWithChildren } from 'react';
 
+import { AboutSheet } from '@/components/about-sheet';
 import { AccountSheet } from '@/components/account-sheet';
 import { NotificationSheet } from '@/components/notification-sheet';
 import { router } from 'expo-router';
@@ -11,6 +12,7 @@ interface AppSheetsValue {
   openNotifications: () => void;
   openProfile: () => void;
   openSettings: () => void;
+  openAbout: () => void;
   openPerson: (name: string) => void;
   openGroup: (id: string) => void;
 }
@@ -21,6 +23,7 @@ export function AppSheetsProvider({ children }: PropsWithChildren) {
   const [notificationsVisible, setNotificationsVisible] = useState(false);
   const [accountVisible, setAccountVisible] = useState(false);
   const [settingsVisible, setSettingsVisible] = useState(false);
+  const [aboutVisible, setAboutVisible] = useState(false);
   const { setSelectedGroupId } = useCommunity();
   const [target, setTarget] = useState<string | null>(null);
 
@@ -28,6 +31,7 @@ export function AppSheetsProvider({ children }: PropsWithChildren) {
     openNotifications: () => setNotificationsVisible(true),
     openProfile: () => setAccountVisible(true),
     openSettings: () => setSettingsVisible(true),
+    openAbout: () => setAboutVisible(true),
     openPerson: (name) => (name === 'You' ? setAccountVisible(true) : setTarget(name)),
     openGroup: (id) => {
       setTarget(null);
@@ -42,6 +46,7 @@ export function AppSheetsProvider({ children }: PropsWithChildren) {
       <NotificationSheet visible={notificationsVisible} onClose={() => setNotificationsVisible(false)} />
       <AccountSheet visible={accountVisible} onClose={() => setAccountVisible(false)} />
       <AccountSheet visible={settingsVisible} onClose={() => setSettingsVisible(false)} view="settings" />
+      <AboutSheet visible={aboutVisible} onClose={() => setAboutVisible(false)} />
       <ProfileSheet name={target} onClose={() => setTarget(null)} />
     </AppSheetsContext.Provider>
   );
