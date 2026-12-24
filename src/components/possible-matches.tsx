@@ -37,7 +37,7 @@ export function PossibleMatches({ offer }: { offer: Listing }) {
 }
 
 const styles = StyleSheet.create({
-  section: { marginTop: 12, gap: 6 },
+  section: { marginTop: 20, gap: 6 },
   kicker: { color: Palette.coral, fontWeight: '900', letterSpacing: 1, fontSize: 9 },
   card: { padding: 12, borderRadius: 6, borderWidth: 1, borderColor: Palette.amber, backgroundColor: '#fffaf0' },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
