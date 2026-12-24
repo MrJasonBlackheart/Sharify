@@ -1,6 +1,6 @@
 import { SymbolView } from 'expo-symbols';
 import type { ReactNode } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Layout, Palette } from '@/constants/community-theme';
@@ -50,11 +50,16 @@ export function AppHeader({ title, action }: { title: string; action?: ReactNode
   );
 }
 
+// Shared green count badge for notifications and unseen group listings.
+export function CountBadge({ count, style }: { count: number; style?: StyleProp<ViewStyle> }) {
+  return <View style={[styles.countBadge, style]}><Text style={styles.countBadgeText}>{count > 9 ? '9+' : count}</Text></View>;
+}
+
 export function IconButton({ label, icon, onPress, badge, borderless = false }: { label: string; icon: IconKey; onPress: () => void; badge?: number; borderless?: boolean }) {
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => [styles.iconButton, borderless && styles.iconButtonBorderless, pressed && styles.pressed]}>
       <SymbolView name={icons[icon]} size={19} tintColor={Palette.ink} />
-      {!!badge && <View style={styles.badge}><Text style={styles.badgeText}>{badge > 9 ? '9+' : badge}</Text></View>}
+      {!!badge && <CountBadge count={badge} style={styles.badge} />}
     </Pressable>
   );
 }
@@ -124,8 +129,9 @@ const styles = StyleSheet.create({
   titleRow: { minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 0 },
   iconButton: { width: 38, height: 38, borderRadius: 19, backgroundColor: Palette.paper, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: Palette.line, position: 'relative' },
-  badge: { position: 'absolute', top: -3, right: -3, minWidth: 16, height: 16, borderRadius: 8, paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center', backgroundColor: Palette.coral, borderWidth: 1, borderColor: Palette.canvas },
-  badgeText: { color: Palette.white, fontSize: 9, fontWeight: '800' },
+  badge: { position: 'absolute', top: -3, right: -3 },
+  countBadge: { minWidth: 13, height: 13, borderRadius: 7, paddingHorizontal: 3.5, alignItems: 'center', justifyContent: 'center', backgroundColor: Palette.green },
+  countBadgeText: { color: Palette.white, fontSize: 7, fontWeight: '800' },
   pageTitle: { flexShrink: 1, minWidth: 0, fontFamily: 'Georgia', color: Palette.ink, fontSize: 35, lineHeight: 42 },
   actionButton: { minHeight: 34, borderRadius: 7, paddingHorizontal: 11, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', alignSelf: 'flex-start' },
   button_dark: { backgroundColor: Palette.ink },
