@@ -2,6 +2,8 @@ import { ReactNode, useState } from 'react';
 import { LayoutChangeEvent, View } from 'react-native';
 
 const GAP = 14;
+// Cards carry an 11px bottom margin, so the vertical space is GAP + 11; columns use the same.
+const COLUMN_GAP = GAP + 11;
 const ESTIMATE = 300;
 
 type Props<T> = {
@@ -30,7 +32,7 @@ export function Masonry<T>({ items, keyOf, render }: Props<T>) {
 
   return (
     <View
-      style={{ flexDirection: 'row', gap: GAP, alignItems: 'flex-start' }}
+      style={{ flexDirection: 'row', gap: COLUMN_GAP, alignItems: 'flex-start' }}
       onLayout={(event: LayoutChangeEvent) => setWidth(Math.floor(event.nativeEvent.layout.width))}
     >
       {columns.map((column, index) => (
