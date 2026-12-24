@@ -156,7 +156,7 @@ const inHours = (hours: number) => seedNow + hours * 3_600_000;
 
 const initialListings: Listing[] = [
   {
-    id: 'offer-tomatoes', kind: 'offer', owner: 'Mara', isMine: false,
+    id: 'offer-tomatoes', kind: 'offer', owner: 'Mara', isMine: false, image: require('../../assets/listings/tomatoes.jpg'),
     title: 'Garden tomatoes, ready today', description: 'Four small bags from the backyard. Pick up before the evening.',
     offerType: 'give', tags: ['food', 'produce', 'garden'], groupIds: ['maple', 'pantry'],
     status: 'available', expires: 'Today, 6 pm', expiresAt: inHours(6), quantity: 4, responses: 1,
@@ -178,7 +178,7 @@ const initialListings: Listing[] = [
     status: 'available', expires: 'Tomorrow', expiresAt: inHours(24), quantity: 3, responses: 0,
   },
   {
-    id: 'offer-saw', kind: 'offer', owner: 'Daniel', isMine: false,
+    id: 'offer-saw', kind: 'offer', owner: 'Daniel', isMine: false, image: require('../../assets/listings/table-saw.jpg'),
     title: 'Table saw, weekend loan', description: 'Clean and working. Happy to show you how it is set up.',
     offerType: 'lend', tags: ['tools', 'woodworking', 'workshop'], groupIds: ['tools'],
     status: 'available', expires: 'In 5 days', expiresAt: inHours(120), quantity: 1, responses: 2, responders: ['Iris', 'Noah'],
