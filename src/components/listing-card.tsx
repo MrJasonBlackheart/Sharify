@@ -60,7 +60,7 @@ export function ListingCard({ listing, onEdit, onComplete, onReactivate, onRespo
             {listing.isMine && showOwnPoster && <View style={styles.posterRow}><Text style={styles.owner}>Posted by</Text><Text style={styles.ownerLink}>You</Text></View>}
             {!listing.isMine && <View style={styles.posterRow}><Text style={styles.owner}>Posted by</Text><PersonLink name={listing.owner} style={styles.ownerLink} /></View>}
             {!!listing.description && <Text style={styles.description}>{listing.description}</Text>}
-            <View style={styles.tagList}>{listing.tags.map((tag) => <Tag key={tag} color={listing.kind === 'wish' ? 'coral' : 'green'}>{tag}</Tag>)}</View>
+            <View style={styles.tagList}>{listing.tags.map((tag) => <Tag small key={tag} color={listing.kind === 'wish' ? 'coral' : 'green'}>{tag}</Tag>)}</View>
           </View>
         </View>
         {!!listing.photoUri && listing.kind !== 'wish' && <Image source={{ uri: listing.photoUri }} style={styles.photo} contentFit="cover" />}
@@ -131,7 +131,7 @@ const styles = StyleSheet.create({
   photo: { width: '50%', aspectRatio: 1, borderRadius: 5, marginTop: 11, backgroundColor: Palette.line },
   tradeFor: { color: Palette.green, fontSize: 12, fontWeight: '700', marginTop: 7 },
   detailNote: { color: Palette.muted, fontSize: 11, lineHeight: 16, marginTop: 4 },
-  tagList: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 11 },
+  tagList: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 20 },
   metaRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 11, marginTop: 12, paddingTop: 10, borderTopWidth: 1, borderTopColor: Palette.line },
   metaText: { color: Palette.muted, fontSize: 10, fontWeight: '600' },
   queue: { backgroundColor: Palette.amberSoft, padding: 10, borderRadius: 5, marginTop: 11, flexDirection: 'row', flexWrap: 'wrap', gap: 10, alignItems: 'center' },
@@ -143,7 +143,7 @@ const styles = StyleSheet.create({
   positionText: { color: Palette.blue, fontSize: 11, fontWeight: '800' },
   footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 12, flexWrap: 'wrap' },
   owner: { color: Palette.muted, fontSize: 10, fontWeight: '600' },
-  posterRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4, marginBottom: 5 },
+  posterRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4, marginBottom: 10 },
   respond: { marginLeft: 'auto' },
   ownerRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   ownerLink: { color: Palette.green, fontSize: 10, fontWeight: '800' },

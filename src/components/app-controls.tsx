@@ -88,9 +88,9 @@ export function Card({ children, style }: { children: ReactNode; style?: object 
   return <View style={[styles.card, style]}>{children}</View>;
 }
 
-export function Tag({ children, color = 'green' }: { children: string; color?: 'green' | 'coral' | 'blue' }) {
+export function Tag({ children, color = 'green', small }: { children: string; color?: 'green' | 'coral' | 'blue'; small?: boolean }) {
   const tone = color === 'coral' ? styles.tagCoral : color === 'blue' ? styles.tagBlue : styles.tagGreen;
-  return <View style={[styles.tag, tone]}><Text style={styles.tagText}>{children}</Text></View>;
+  return <View style={[styles.tag, tone, small && styles.tagSmall]}><Text style={[styles.tagText, small && styles.tagTextSmall]}>{children}</Text></View>;
 }
 
 export function StatusLabel({ status }: { status: 'available' | 'pending' | 'completed' | 'expired' }) {
@@ -143,6 +143,8 @@ const styles = StyleSheet.create({
   actionTextLight: { color: Palette.white },
   card: { backgroundColor: Palette.paper, borderWidth: 1, borderColor: Palette.line, borderRadius: 8, padding: 17 },
   tag: { paddingHorizontal: 9, paddingVertical: 5, borderRadius: 999 },
+  tagSmall: { paddingHorizontal: 6, paddingVertical: 3 },
+  tagTextSmall: { fontSize: 8 },
   tagGreen: { backgroundColor: Palette.greenSoft },
   tagCoral: { backgroundColor: Palette.coralSoft },
   tagBlue: { backgroundColor: Palette.blueSoft },
