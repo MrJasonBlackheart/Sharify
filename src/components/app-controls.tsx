@@ -128,7 +128,7 @@ const styles = StyleSheet.create({
   header: { paddingBottom: 24 },
   titleRow: { minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 0 },
-  iconButton: { width: 38, height: 38, borderRadius: 19, backgroundColor: Palette.paper, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: Palette.line, position: 'relative' },
+  iconButton: { width: 38, height: 38, borderRadius: 7, backgroundColor: Palette.paper, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: Palette.line, position: 'relative' },
   badge: { position: 'absolute', top: -3, right: -3 },
   countBadge: { minWidth: 13, height: 13, borderRadius: 7, paddingHorizontal: 3.5, alignItems: 'center', justifyContent: 'center', backgroundColor: Palette.green },
   countBadgeText: { color: Palette.white, fontSize: 7, fontWeight: '800' },

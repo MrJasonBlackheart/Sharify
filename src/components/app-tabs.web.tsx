@@ -66,7 +66,7 @@ export default function AppTabs() {
             return (
               <Pressable key={group.id} onPress={() => { setSelectedGroupId(group.id); router.navigate('/explore'); }} accessibilityRole="link" accessibilityLabel={unseen ? `${group.name}, ${unseen} new` : group.name} style={({ pressed }) => [styles.groupItem, active && styles.groupItemActive, pressed && styles.pressed]}>
                 <Text numberOfLines={1} style={[styles.groupText, active && styles.tabTextSelected]}>{group.name}</Text>
-                {!!unseen && <CountBadge count={unseen} />}
+                {!!unseen && <CountBadge count={unseen} style={styles.badgeInline} />}
               </Pressable>
             );
           })}
@@ -87,9 +87,10 @@ function NavAction({ label, icon, onPress, badge, wide }: { label: string; icon:
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => StyleSheet.flatten([styles.tabButton, wide ? styles.tabButtonWide : styles.tabButtonCompact, pressed && styles.pressed])}>
       <View>
         <SymbolView name={icons[icon]} size={18} tintColor={Palette.muted} />
-        {!!badge && <CountBadge count={badge} style={styles.badge} />}
+        {!!badge && !wide && <CountBadge count={badge} style={styles.badge} />}
       </View>
       <Text numberOfLines={1} style={[styles.tabText, !wide && styles.tabTextCompact]}>{label}</Text>
+      {!!badge && wide && <CountBadge count={badge} style={styles.badgeInline} />}
     </Pressable>
   );
 }
@@ -101,9 +102,10 @@ export function TabButton({ children, isFocused, icon, wide = false, onSelect, b
     <Pressable {...pressableProps} onPress={(event) => { onSelect?.(); pressableProps.onPress?.(event); }} accessibilityRole="tab" accessibilityState={{ selected: isFocused }} style={({ pressed }) => StyleSheet.flatten([styles.tabButton, wide ? styles.tabButtonWide : styles.tabButtonCompact, isFocused && styles.tabButtonSelected, pressed && styles.pressed])}>
       <View>
         <SymbolView name={tabIcons[icon]} size={18} tintColor={isFocused ? Palette.green : Palette.muted} />
-        {!!badge && <CountBadge count={badge} style={styles.badge} />}
+        {!!badge && !wide && <CountBadge count={badge} style={styles.badge} />}
       </View>
       <Text numberOfLines={1} style={[styles.tabText, !wide && styles.tabTextCompact, isFocused && styles.tabTextSelected]}>{children}</Text>
+      {!!badge && wide && <CountBadge count={badge} style={styles.badgeInline} />}
     </Pressable>
   );
 }
@@ -153,10 +155,11 @@ const styles = StyleSheet.create({
   chevron: { position: 'absolute', right: 8, top: -34, width: 22, height: 22, alignItems: 'center', justifyContent: 'center', zIndex: 2 },
   groupItem: { minHeight: 36, marginLeft: 30, marginTop: -4, borderRadius: 6, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 8 },
   groupItemActive: { backgroundColor: Palette.greenSoft },
-  groupText: { flexShrink: 1, color: Palette.muted, fontSize: 12, fontWeight: '600' },
+  groupText: { flexShrink: 1, flexGrow: 1, color: Palette.muted, fontSize: 12, fontWeight: '600' },
   sidebarActions: { marginTop: 'auto', gap: 7 },
   compactActions: { flex: 3, flexDirection: 'row', alignItems: 'center' },
   badge: { position: 'absolute', top: -5, right: -8 },
+  badgeInline: { marginLeft: 'auto' },
   tabText: { color: Palette.muted, fontSize: 12, fontWeight: '700' },
   tabTextCompact: { fontSize: 9, textAlign: 'center' },
   tabTextSelected: { color: Palette.green, fontWeight: '800' },
