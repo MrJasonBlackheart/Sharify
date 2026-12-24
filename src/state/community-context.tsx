@@ -135,6 +135,8 @@ interface CommunityContextValue {
   markNotificationsRead: () => void;
   deleteNotifications: (ids: string[]) => void;
   createGroup: (name: string, canInvite: boolean) => void;
+  leaveGroup: (id: string) => void;
+  deleteGroup: (id: string) => void;
   joinByInviteCode: (code: string) => boolean;
   setGroupInviteMode: (id: string, canInvite: boolean) => void;
   updateProfile: (name: string) => void;
@@ -450,6 +452,29 @@ export function CommunityProvider({ children }: PropsWithChildren) {
     setGroups((current) => [...current, group]);
     setSelectedGroupId(group.id);
   };
+  const removeGroupFromListings = (id: string) => setListings((current) => current.map((item) => {
+    if (!item.groupIds.includes(id)) return item;
+    const groupIds = item.groupIds.filter((groupId) => groupId !== id);
+    return { ...item, groupIds, status: groupIds.length || item.status === 'completed' ? item.status : 'completed' };
+  }));
+  const leaveGroup = (id: string) => {
+    const group = groups.find((item) => item.id === id);
+    if (!group || group.isCreator) return;
+    removeGroupFromListings(id);
+    setGroups((current) => current.filter((item) => item.id !== id));
+    setSelectedGroupId((current) => current === id ? 'all' : current);
+    addNotice(`You left ${group.name}.`);
+  };
+  const deleteGroup = (id: string) => {
+    const group = groups.find((item) => item.id === id);
+    if (!group?.isCreator) return;
+    const members = group.memberNames.filter((person) => person !== 'You');
+    members.forEach((person) => addNotice(`${displayName} deleted the group ${group.name}. Your active listings shared only there were archived.`, undefined, person));
+    removeGroupFromListings(id);
+    setGroups((current) => current.filter((item) => item.id !== id));
+    setSelectedGroupId((current) => current === id ? 'all' : current);
+    addNotice(`You deleted ${group.name}.${members.length ? ` ${members.length} ${members.length === 1 ? 'member was' : 'members were'} notified.` : ''}`);
+  };
   const joinByInviteCode = (code: string) => {
     if (code.trim().toUpperCase() !== 'GARDEN-42') return false;
     if (!groups.some((group) => group.id === 'garden')) {
@@ -481,7 +506,7 @@ export function CommunityProvider({ children }: PropsWithChildren) {
       updateListing,
       beginResponse, confirmResponse, cancelResponse, queuePositionFor, completeListing, reactivateListing, deleteListing,
       sendOfferMessage, markConversationRead, startConversation, markNotificationsRead, deleteNotifications,
-      createGroup, joinByInviteCode, setGroupInviteMode, updateProfile,
+      createGroup, leaveGroup, deleteGroup, joinByInviteCode, setGroupInviteMode, updateProfile,
       updateNotificationPreferences, sendMessage, blockedPeople, blockPerson, unblockPerson,
     }}>
       {children}
