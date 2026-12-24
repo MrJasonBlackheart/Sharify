@@ -253,7 +253,7 @@ const styles = StyleSheet.create({
   selectedTags: { marginTop: 4 },
   tagRemove: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   tagRemoveText: { color: Palette.muted, fontSize: 10, fontWeight: '700' },
-  availableTag: { borderWidth: 1, borderColor: Palette.line, borderRadius: 4, paddingHorizontal: 9, paddingVertical: 6, backgroundColor: Palette.paper },
+  availableTag: { borderWidth: 1, borderColor: Palette.line, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 6, backgroundColor: Palette.paper },
   availableTagText: { color: Palette.ink, fontSize: 11, fontWeight: '600' },
   tagHint: { color: Palette.muted, fontSize: 11 },
   customTagButton: { alignSelf: 'flex-start', borderWidth: 1, borderColor: Palette.green, borderRadius: 5, paddingHorizontal: 10, paddingVertical: 8, backgroundColor: Palette.greenSoft },

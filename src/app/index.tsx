@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ActionButton, AppHeader, Card } from '@/components/app-controls';
 import { Masonry } from '@/components/masonry';
 import { ListingCard } from '@/components/listing-card';
-import { SearchFilter, matchesSearch, type ListingScope } from '@/components/search-filter';
+import { SearchFilter, matchesSearch, sortListings, type ListingScope, type ListingSort } from '@/components/search-filter';
 import { PossibleMatches } from '@/components/possible-matches';
 import { ListingEditor } from '@/components/listing-editor';
 import { Palette } from '@/constants/community-theme';
@@ -27,6 +27,7 @@ export default function ListingsScreen() {
   const [filter, setFilter] = useState<Filter>('active')
   const [query, setQuery] = useState('');
   const [scope, setScope] = useState<ListingScope>('All');
+  const [sort, setSort] = useState<ListingSort>('Newest');
   const [menuOpen, setMenuOpen] = useState(false);
   const [editorVisible, setEditorVisible] = useState(false);
   const [editing, setEditing] = useState<Listing | undefined>();
@@ -35,11 +36,11 @@ export default function ListingsScreen() {
   const [savedNotice, setSavedNotice] = useState('');
 
   const mine = useMemo(() => listings.filter((listing) => listing.isMine), [listings]);
-  const visibleListings = mine.filter((listing) => {
+  const visibleListings = sortListings(mine.filter((listing) => {
     const status = getListingStatus(listing, now);
     const archived = status === 'completed' || status === 'expired';
     return (filter === 'archived' ? archived : !archived) && matchesSearch(listing, query, scope);
-  });
+  }), sort);
 
   const openNew = (kind: ListingKind = scope === 'Requests' ? 'wish' : 'offer') => {
     setEditorKey((current) => current + 1);
@@ -75,7 +76,7 @@ export default function ListingsScreen() {
         </View>
 
         <View style={styles.toolbar}>
-          <SearchFilter query={query} onQueryChange={setQuery} scope={scope} onScopeChange={setScope} menuOpen={menuOpen} onMenuOpenChange={setMenuOpen} />
+          <SearchFilter query={query} onQueryChange={setQuery} scope={scope} onScopeChange={setScope} sort={sort} onSortChange={setSort} menuOpen={menuOpen} onMenuOpenChange={setMenuOpen} />
           <ActionButton label="Add listing" icon="plus" onPress={() => openNew()} tone="dark" disabled={filter === 'archived'} />
         </View>
 
