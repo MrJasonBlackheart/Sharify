@@ -33,6 +33,7 @@ export default function AppTabs() {
       <TabSlot style={StyleSheet.flatten([styles.slot, wide ? styles.slotWide : styles.slotCompact])} />
       <TabList asChild>
         <View style={StyleSheet.flatten([styles.nav, wide ? styles.navWide : styles.navCompact])}>
+          {wide && <Text accessibilityRole="header" selectable={false} style={styles.brand}>SHARIFY</Text>}
           <TabTrigger name="listings" href="/" asChild>
             <TabButton icon="listings" wide={wide}>{navTitles.listings}</TabButton>
           </TabTrigger>
@@ -78,6 +79,7 @@ export function TabButton({ children, isFocused, icon, wide = false, ...props }:
 }
 
 const styles = StyleSheet.create({
+  brand: { color: Palette.green, fontFamily: 'Georgia', fontSize: 18, fontWeight: '700', letterSpacing: 3, paddingHorizontal: 12, paddingBottom: 14, userSelect: 'none' },
   slot: { height: '100%' },
   slotWide: { paddingLeft: 220 },
   slotCompact: { paddingBottom: 78 },

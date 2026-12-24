@@ -2,6 +2,7 @@ import { createContext, useContext, useMemo, useState, type PropsWithChildren } 
 
 import { AboutSheet } from '@/components/about-sheet';
 import { AccountSheet } from '@/components/account-sheet';
+import { MembersSheet } from '@/components/members-sheet';
 import { NotificationSheet } from '@/components/notification-sheet';
 import { router } from 'expo-router';
 
@@ -14,6 +15,7 @@ interface AppSheetsValue {
   openSettings: () => void;
   openAbout: () => void;
   openPerson: (name: string) => void;
+  openMembers: (groupId: string) => void;
   openGroup: (id: string) => void;
 }
 
@@ -25,6 +27,7 @@ export function AppSheetsProvider({ children }: PropsWithChildren) {
   const [settingsVisible, setSettingsVisible] = useState(false);
   const [aboutVisible, setAboutVisible] = useState(false);
   const { setSelectedGroupId } = useCommunity();
+  const [membersGroup, setMembersGroup] = useState<string | null>(null);
   const [target, setTarget] = useState<string | null>(null);
 
   const value = useMemo<AppSheetsValue>(() => ({
@@ -33,6 +36,7 @@ export function AppSheetsProvider({ children }: PropsWithChildren) {
     openSettings: () => setSettingsVisible(true),
     openAbout: () => setAboutVisible(true),
     openPerson: (name) => (name === 'You' ? setAccountVisible(true) : setTarget(name)),
+    openMembers: setMembersGroup,
     openGroup: (id) => {
       setTarget(null);
       setSelectedGroupId(id);
@@ -47,6 +51,7 @@ export function AppSheetsProvider({ children }: PropsWithChildren) {
       <AccountSheet visible={accountVisible} onClose={() => setAccountVisible(false)} />
       <AccountSheet visible={settingsVisible} onClose={() => setSettingsVisible(false)} view="settings" />
       <AboutSheet visible={aboutVisible} onClose={() => setAboutVisible(false)} />
+      <MembersSheet groupId={membersGroup} onClose={() => setMembersGroup(null)} onOpenPerson={(name) => { setMembersGroup(null); value.openPerson(name); }} />
       <ProfileSheet name={target} onClose={() => setTarget(null)} />
     </AppSheetsContext.Provider>
   );
