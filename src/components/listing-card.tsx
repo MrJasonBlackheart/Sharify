@@ -77,12 +77,6 @@ export function ListingCard({ listing, onEdit, onComplete, onReactivate, onRespo
           {!!listing.acceptedCount && <Text style={styles.metaText}>{listing.acceptedCount}/{listing.quantity} accepted</Text>}
         </View>
 
-        {listing.isMine && !readOnly && !!listing.responders?.length && listing.status !== 'completed' && (
-          <View style={styles.queue}>
-            <Text style={styles.queueTitle}>Responses</Text>
-            {listing.responders.map((person, index) => <View key={`${listing.id}-${index}`} style={styles.ownerRow}><Text style={styles.queuePerson}>{index + 1}.</Text><Pressable onPress={() => openResponder(person)} accessibilityRole="link" accessibilityLabel={`Open message from ${person}`}><Text style={styles.responderLink}>{person}</Text></Pressable>{hasReplied(person) && <Text style={styles.replied}>Replied</Text>}{index < (listing.acceptedCount ?? 0) && <Text style={styles.queuePerson}>· accepted</Text>}</View>)}
-          </View>
-        )}
         {!!queuedPosition && <View style={styles.yourPosition}><Text style={styles.positionText}>You are #{queuedPosition} in line</Text></View>}
 
         <View style={styles.footer}>
@@ -97,11 +91,17 @@ export function ListingCard({ listing, onEdit, onComplete, onReactivate, onRespo
             </> : !listing.isMine ? <ActionButton
               label="Respond"
               onPress={(queuedPosition ? onViewMessage : listing.kind === 'offer' ? onRespond : onConnect) ?? (() => {})}
-              tone="dark" icon="message"
+              tone="light" icon="message"
               disabled={!queuedPosition && (status === 'completed' || status === 'expired')}
             /> : null}
           </View>
         </View>
+        {listing.isMine && !readOnly && !!listing.responders?.length && listing.status !== 'completed' && (
+          <View style={styles.queue}>
+            <Text style={styles.queueTitle}>Responses</Text>
+            {listing.responders.map((person, index) => <View key={`${listing.id}-${index}`} style={styles.ownerRow}><Text style={styles.queuePerson}>{index + 1}.</Text><Pressable onPress={() => openResponder(person)} accessibilityRole="link" accessibilityLabel={`Open message from ${person}`}><Text style={styles.responderLink}>{person}</Text></Pressable>{hasReplied(person) && <Text style={styles.replied}>Replied</Text>}{index < (listing.acceptedCount ?? 0) && <Text style={styles.queuePerson}>· accepted</Text>}</View>)}
+          </View>
+        )}
       </View>
       {children}
     </Card>
