@@ -12,7 +12,7 @@ import { formatExpiry, getListingStatus, useCommunity, type Listing } from '@/st
 // Deterministic: roughly 75% of listings get an image placeholder.
 const hasImagePlaceholder = (id: string) => id !== 'offer-soup' && [...id].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 4 !== 0;
 
-const offerLabel = { give: 'Give away', lend: 'Lend', swap: 'Swap', service: 'Service / resource' } as const;
+const offerLabel = { give: 'Giving away', lend: 'Lending', swap: 'Swap', service: 'Service / resource' } as const;
 
 export function ListingCard({ listing, onEdit, onComplete, onReactivate, onRespond, onViewMessage, onConnect, queuedPosition, readOnly = false, showOwnPoster = false, children }: {
   listing: Listing;
