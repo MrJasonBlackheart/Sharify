@@ -10,7 +10,7 @@ import { Palette } from '@/constants/community-theme';
 import { formatExpiry, getListingStatus, useCommunity, type Listing } from '@/state/community-context';
 
 // Deterministic: roughly 75% of listings get an image placeholder.
-const hasImagePlaceholder = (id: string) => [...id].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 4 !== 0;
+const hasImagePlaceholder = (id: string) => id !== 'offer-soup' && [...id].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 4 !== 0;
 
 const offerLabel = { give: 'Give away', lend: 'Lend', swap: 'Swap', service: 'Service / resource' } as const;
 
@@ -50,7 +50,7 @@ export function ListingCard({ listing, onEdit, onComplete, onReactivate, onRespo
           <StatusLabel status={status} />
         </View>
         <View style={styles.mainRow}>
-          {!(listing.kind === 'wish' && listing.isMine) && (listing.image
+          {listing.kind !== 'wish' && (listing.image
             ? <Image source={listing.image} style={styles.cardImage} contentFit="cover" />
             : hasImagePlaceholder(listing.id) && <View style={styles.imagePlaceholder} />)}
           <View style={styles.textColumn}>
@@ -59,7 +59,7 @@ export function ListingCard({ listing, onEdit, onComplete, onReactivate, onRespo
             <View style={styles.tagList}>{listing.tags.map((tag) => <Tag key={tag} color={listing.kind === 'wish' ? 'coral' : 'green'}>{tag}</Tag>)}</View>
           </View>
         </View>
-        {!!listing.photoUri && !(listing.kind === 'wish' && listing.isMine) && <Image source={{ uri: listing.photoUri }} style={styles.photo} contentFit="cover" />}
+        {!!listing.photoUri && listing.kind !== 'wish' && <Image source={{ uri: listing.photoUri }} style={styles.photo} contentFit="cover" />}
         {!!listing.tradeFor && <Text style={styles.tradeFor}>Would trade for: {listing.tradeFor}</Text>}
         {listing.openToOffers && <Text style={styles.tradeFor}>Open to trade offers</Text>}
         {!!listing.returnBy && <Text style={styles.detailNote}>Suggested return: {listing.returnBy}</Text>}
