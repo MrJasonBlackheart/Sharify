@@ -112,7 +112,7 @@ const styles = StyleSheet.create({
   savedNotice: { backgroundColor: Palette.greenSoft, borderRadius: 5, paddingVertical: 10, paddingHorizontal: 12, marginBottom: 8, flexDirection: 'row', justifyContent: 'space-between' },
   savedText: { color: Palette.green, fontWeight: '700', fontSize: 12 },
   dismissText: { color: Palette.muted, fontSize: 11, fontWeight: '700' },
-  toolbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 12, zIndex: 5 },
+  toolbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 25, zIndex: 5 },
   emptyCard: { alignItems: 'flex-start', gap: 9, paddingVertical: 24 },
   emptyTitle: { fontFamily: 'Georgia', fontSize: 20, color: Palette.ink },
   emptyBody: { color: Palette.muted, fontSize: 12, lineHeight: 18, marginBottom: 5 },
