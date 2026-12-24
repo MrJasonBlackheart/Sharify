@@ -132,7 +132,7 @@ const styles = StyleSheet.create({
   tradeFor: { color: Palette.green, fontSize: 12, fontWeight: '700', marginTop: 7 },
   detailNote: { color: Palette.muted, fontSize: 11, lineHeight: 16, marginTop: 4 },
   tagList: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 20 },
-  metaRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 11, marginTop: 12, paddingTop: 17, borderTopWidth: 1, borderTopColor: Palette.line },
+  metaRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 11, marginTop: 17, paddingTop: 17, borderTopWidth: 1, borderTopColor: Palette.line },
   metaText: { color: Palette.muted, fontSize: 10, fontWeight: '600' },
   queue: { backgroundColor: Palette.amberSoft, padding: 10, borderRadius: 5, marginTop: 11, flexDirection: 'row', flexWrap: 'wrap', gap: 10, alignItems: 'center' },
   queueTitle: { color: Palette.ink, fontSize: 10, fontWeight: '900', marginRight: 2 },
