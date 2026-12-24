@@ -143,7 +143,7 @@ const styles = StyleSheet.create({
   positionText: { color: Palette.blue, fontSize: 11, fontWeight: '800' },
   footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 12, flexWrap: 'wrap' },
   owner: { color: Palette.muted, fontSize: 10, fontWeight: '600' },
-  posterRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 },
+  posterRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4, marginBottom: 5 },
   respond: { marginLeft: 'auto' },
   ownerRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   ownerLink: { color: Palette.green, fontSize: 10, fontWeight: '800' },
