@@ -13,6 +13,7 @@ export interface Group {
   isCreator: boolean;
   creator: string;
   description: string;
+  rules: string;
   memberNames: string[];
 }
 
@@ -134,10 +135,11 @@ interface CommunityContextValue {
   startConversation: (person: string, group: string) => string;
   markNotificationsRead: () => void;
   deleteNotifications: (ids: string[]) => void;
-  createGroup: (name: string, canInvite: boolean) => void;
+  createGroup: (name: string, canInvite: boolean, description?: string, rules?: string) => void;
   leaveGroup: (id: string) => void;
   deleteGroup: (id: string) => void;
-  joinByInviteCode: (code: string) => boolean;
+  previewInvite: (code: string) => { name: string; rules: string; alreadyJoined: boolean } | undefined;
+  joinByInviteCode: (code: string) => string | undefined;
   setGroupInviteMode: (id: string, canInvite: boolean) => void;
   updateProfile: (name: string) => void;
   updateNotificationPreferences: (email: boolean, push: boolean) => void;
@@ -147,10 +149,19 @@ interface CommunityContextValue {
   unblockPerson: (name: string) => void;
 }
 
+export const defaultGroupRules = [
+  'Keep every post and message non-sexual and suitable for all members.',
+  'No money solicitations: no selling, payment requests, or fundraising.',
+  'Be proper and polite. Treat every member with respect and kindness.',
+  'Only share what you are able to give, lend, or help with.',
+].join('\n');
+
+const gardenGroup: Group = { id: 'garden', name: 'Community Garden', members: 24, color: '#71834d', canInvite: false, isCreator: false, creator: 'Wren', description: 'Plot holders and neighbors sharing seeds, tools, and harvests.', rules: defaultGroupRules, memberNames: ['Wren', 'Sol', 'Tess', 'You'] };
+
 const initialGroups: Group[] = [
-  { id: 'maple', name: 'Maple Street', members: 42, color: '#477c66', canInvite: true, isCreator: false, creator: 'Mara', description: 'Neighbors sharing garden surplus, tools, and know-how along Maple Street.', memberNames: ['Mara', 'Andre', 'Priya', 'Eli', 'Rae', 'You'] },
-  { id: 'tools', name: 'Tool Share', members: 18, color: '#c27b3d', canInvite: false, isCreator: true, creator: 'You', description: 'A lending circle for workshop tools and weekend projects.', memberNames: ['You', 'Daniel', 'Ari', 'Noah', 'Mara'] },
-  { id: 'pantry', name: 'Pantry Circle', members: 31, color: '#b76453', canInvite: true, isCreator: false, creator: 'Nico', description: 'Pantry staples and food sharing for anyone who needs a hand.', memberNames: ['Nico', 'Sam', 'Inez', 'You'] },
+  { id: 'maple', name: 'Maple Street', members: 42, color: '#477c66', canInvite: true, isCreator: false, creator: 'Mara', description: 'Neighbors sharing garden surplus, tools, and know-how along Maple Street.', rules: defaultGroupRules, memberNames: ['Mara', 'Andre', 'Priya', 'Eli', 'Rae', 'You'] },
+  { id: 'tools', name: 'Tool Share', members: 18, color: '#c27b3d', canInvite: false, isCreator: true, creator: 'You', description: 'A lending circle for workshop tools and weekend projects.', rules: defaultGroupRules, memberNames: ['You', 'Daniel', 'Ari', 'Noah', 'Mara'] },
+  { id: 'pantry', name: 'Pantry Circle', members: 31, color: '#b76453', canInvite: true, isCreator: false, creator: 'Nico', description: 'Pantry staples and food sharing for anyone who needs a hand.', rules: defaultGroupRules, memberNames: ['Nico', 'Sam', 'Inez', 'You'] },
 ];
 
 const seedNow = Date.now();
@@ -445,10 +456,10 @@ export function CommunityProvider({ children }: PropsWithChildren) {
 
   const markNotificationsRead = () => setNotifications((current) => current.map((item) => ({ ...item, read: true })));
   const deleteNotifications = (ids: string[]) => setNotifications((current) => current.filter((item) => !ids.includes(item.id)));
-  const createGroup = (name: string, canInvite: boolean) => {
+  const createGroup = (name: string, canInvite: boolean, description?: string, rules?: string) => {
     const cleanName = name.trim();
     if (!cleanName) return;
-    const group = { id: `group-${Date.now()}`, name: cleanName, members: 1, color: '#477c66', canInvite, isCreator: true, creator: 'You', description: 'A private group you started.', memberNames: ['You'] };
+    const group = { id: `group-${Date.now()}`, name: cleanName, members: 1, color: '#477c66', canInvite, isCreator: true, creator: 'You', description: description?.trim() || 'A private group you started.', rules: rules?.trim() || defaultGroupRules, memberNames: ['You'] };
     setGroups((current) => [...current, group]);
     setSelectedGroupId(group.id);
   };
@@ -475,13 +486,17 @@ export function CommunityProvider({ children }: PropsWithChildren) {
     setSelectedGroupId((current) => current === id ? 'all' : current);
     addNotice(`You deleted ${group.name}.${members.length ? ` ${members.length} ${members.length === 1 ? 'member was' : 'members were'} notified.` : ''}`);
   };
+  const inviteGroup = (code: string) => code.trim().toUpperCase() === 'GARDEN-42' ? gardenGroup : undefined;
+  const previewInvite = (code: string) => {
+    const group = inviteGroup(code);
+    return group ? { name: group.name, rules: group.rules, alreadyJoined: groups.some((item) => item.id === group.id) } : undefined;
+  };
   const joinByInviteCode = (code: string) => {
-    if (code.trim().toUpperCase() !== 'GARDEN-42') return false;
-    if (!groups.some((group) => group.id === 'garden')) {
-      setGroups((current) => [...current, { id: 'garden', name: 'Community Garden', members: 24, color: '#71834d', canInvite: false, isCreator: false, creator: 'Wren', description: 'Plot holders and neighbors sharing seeds, tools, and harvests.', memberNames: ['Wren', 'Sol', 'Tess', 'You'] }]);
-    }
-    setSelectedGroupId('garden');
-    return true;
+    const group = inviteGroup(code);
+    if (!group || groups.some((item) => item.id === group.id)) return undefined;
+    setGroups((current) => [...current, group]);
+    group.memberNames.filter((person) => person !== 'You').forEach((person) => addNotice(`${displayName} joined ${group.name}.`, undefined, person));
+    return group.id;
   };
   const setGroupInviteMode = (id: string, canInvite: boolean) => setGroups((current) => current.map((group) => group.id === id && group.isCreator ? { ...group, canInvite } : group));
   const updateProfile = (name: string) => setDisplayName(name.trim() || displayName);
@@ -506,7 +521,7 @@ export function CommunityProvider({ children }: PropsWithChildren) {
       updateListing,
       beginResponse, confirmResponse, cancelResponse, queuePositionFor, completeListing, reactivateListing, deleteListing,
       sendOfferMessage, markConversationRead, startConversation, markNotificationsRead, deleteNotifications,
-      createGroup, leaveGroup, deleteGroup, joinByInviteCode, setGroupInviteMode, updateProfile,
+      createGroup, leaveGroup, deleteGroup, previewInvite, joinByInviteCode, setGroupInviteMode, updateProfile,
       updateNotificationPreferences, sendMessage, blockedPeople, blockPerson, unblockPerson,
     }}>
       {children}
