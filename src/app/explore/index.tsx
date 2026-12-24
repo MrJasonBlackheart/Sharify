@@ -159,7 +159,7 @@ const styles = StyleSheet.create({
   groupChoiceText: { color: Palette.muted, fontSize: 11, fontWeight: '700' },
   groupChoiceTextSelected: { color: Palette.white },
   headerAction: { flexShrink: 0 },
-  toolbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 12, zIndex: 5 },
+  toolbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 25, zIndex: 5 },
   groupName: { flex: 1, color: Palette.ink, fontFamily: 'Georgia', fontSize: 22 },
   identity: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   groupMark: { width: 45, height: 45, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
