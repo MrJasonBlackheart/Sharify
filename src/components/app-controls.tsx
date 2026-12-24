@@ -20,13 +20,15 @@ export const icons = {
   message: { ios: 'bubble.left', android: 'chat_bubble_outline', web: 'chat_bubble_outline' },
   send: { ios: 'paperplane', android: 'send', web: 'send' },
   settings: { ios: 'gearshape', android: 'settings', web: 'settings' },
+  info: { ios: 'info.circle', android: 'info', web: 'info' },
+  heart: { ios: 'heart', android: 'favorite_border', web: 'favorite_border' },
   filter: { ios: 'line.3.horizontal.decrease', android: 'filter_list', web: 'filter_list' },
 } as const;
 export type IconKey = keyof typeof icons;
 
 export function AppHeader({ title, action }: { title: string; action?: ReactNode }) {
   const { notifications } = useCommunity();
-  const { openNotifications, openProfile, openSettings } = useAppSheets();
+  const { openNotifications, openProfile, openSettings, openAbout } = useAppSheets();
   // On web these live in the nav bar; native tabs cannot host extra buttons.
   const showActions = Platform.OS !== 'web';
 
@@ -39,6 +41,7 @@ export function AppHeader({ title, action }: { title: string; action?: ReactNode
           <IconButton label={navTitles.notifications} icon="bell" onPress={openNotifications} badge={notifications.filter((item) => !item.read).length} borderless />
           <IconButton label={navTitles.profile} icon="profile" onPress={openProfile} borderless />
           <IconButton label={navTitles.settings} icon="settings" onPress={openSettings} borderless />
+          <IconButton label={navTitles.about} icon="info" onPress={openAbout} borderless />
         </View>}
       </View>
     </View>
@@ -121,7 +124,7 @@ const styles = StyleSheet.create({
   iconButton: { width: 38, height: 38, borderRadius: 19, backgroundColor: Palette.paper, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: Palette.line, position: 'relative' },
   badge: { position: 'absolute', top: -3, right: -3, minWidth: 16, height: 16, borderRadius: 8, paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center', backgroundColor: Palette.coral, borderWidth: 1, borderColor: Palette.canvas },
   badgeText: { color: Palette.white, fontSize: 9, fontWeight: '800' },
-  pageTitle: { flexShrink: 1, minWidth: 0, fontFamily: 'Georgia', color: Palette.ink, fontSize: 29, lineHeight: 35 },
+  pageTitle: { flexShrink: 1, minWidth: 0, fontFamily: 'Georgia', color: Palette.ink, fontSize: 35, lineHeight: 42 },
   actionButton: { minHeight: 34, borderRadius: 7, paddingHorizontal: 11, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', alignSelf: 'flex-start' },
   button_dark: { backgroundColor: Palette.ink },
   button_light: { backgroundColor: Palette.paper, borderWidth: 1, borderColor: Palette.line },

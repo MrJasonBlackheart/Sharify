@@ -6,4 +6,5 @@ export const navTitles = {
   notifications: 'Notifications',
   profile: 'Profile',
   settings: 'Settings',
+  about: 'About',
 } as const;

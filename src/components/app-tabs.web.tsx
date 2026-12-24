@@ -25,7 +25,7 @@ type TabName = keyof typeof tabIcons;
 export default function AppTabs() {
   const wide = useIsWideScreen();
   const { notifications } = useCommunity();
-  const { openNotifications, openProfile, openSettings } = useAppSheets();
+  const { openNotifications, openProfile, openSettings, openAbout } = useAppSheets();
   const unread = notifications.filter((notification) => !notification.read).length;
 
   return (
@@ -46,6 +46,7 @@ export default function AppTabs() {
             <NavAction label={navTitles.notifications} icon="bell" badge={unread} onPress={openNotifications} wide={wide} />
             <NavAction label={navTitles.profile} icon="profile" onPress={openProfile} wide={wide} />
             <NavAction label={navTitles.settings} icon="settings" onPress={openSettings} wide={wide} />
+            <NavAction label={navTitles.about} icon="info" onPress={openAbout} wide={wide} />
           </View>
         </View>
       </TabList>
@@ -53,7 +54,7 @@ export default function AppTabs() {
   );
 }
 
-function NavAction({ label, icon, onPress, badge, wide }: { label: string; icon: 'bell' | 'profile' | 'settings'; onPress: () => void; badge?: number; wide: boolean }) {
+function NavAction({ label, icon, onPress, badge, wide }: { label: string; icon: 'bell' | 'profile' | 'settings' | 'info'; onPress: () => void; badge?: number; wide: boolean }) {
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => StyleSheet.flatten([styles.tabButton, wide ? styles.tabButtonWide : styles.tabButtonCompact, pressed && styles.pressed])}>
       <View>

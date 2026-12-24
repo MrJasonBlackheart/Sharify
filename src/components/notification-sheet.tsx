@@ -76,7 +76,7 @@ export function NotificationSheet({ visible, onClose }: { visible: boolean; onCl
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: Palette.canvas },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 22, paddingVertical: 17, backgroundColor: Palette.paper, borderBottomWidth: 1, borderColor: Palette.line },
-  title: { color: Palette.ink, fontFamily: 'Georgia', fontSize: 25 },
+  title: { color: Palette.ink, fontFamily: 'Georgia', fontSize: 30 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   close: { width: 36, height: 36, borderRadius: 18, backgroundColor: Palette.canvas, alignItems: 'center', justifyContent: 'center' },
   closeText: { color: Palette.ink, fontSize: 18, fontWeight: '700' },
