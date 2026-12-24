@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ActionButton, AppHeader, Card } from '@/components/app-controls';
+import { useAppSheets } from '@/components/app-sheets';
 import { GroupManagerSheet } from '@/components/group-manager-sheet';
 import { ListingEditor } from '@/components/listing-editor';
 import { PossibleMatches } from '@/components/possible-matches';
@@ -20,6 +21,7 @@ export default function ActivityScreen() {
     groups, listings, conversations, now, selectedGroupId, setSelectedGroupId, responsePositions,
     beginResponse, sendOfferMessage, displayName, addListing,
   } = useCommunity();
+  const { openMembers } = useAppSheets();
   const group = groups.find((item) => item.id === selectedGroupId);
   const label = (name: string) => (name === 'You' ? `${displayName} (you)` : name);
   const [groupManagerVisible, setGroupManagerVisible] = useState(false);
@@ -93,7 +95,7 @@ export default function ActivityScreen() {
             </View>
             <Text style={styles.description}>{group.description}</Text>
             <Text style={styles.fact}>Started by <Text style={styles.factStrong}>{label(group.creator)}</Text></Text>
-            <Text style={styles.fact}>{group.members} {group.members === 1 ? 'member' : 'members'}{' · '}<Text onPress={() => router.navigate({ pathname: '/explore/members/[id]', params: { id: group.id } })} accessibilityRole="link" style={styles.seeAll}>See all</Text></Text>
+            <Text style={styles.fact}>{group.members} {group.members === 1 ? 'member' : 'members'}{' · '}<Text onPress={() => openMembers(group.id)} accessibilityRole="link" style={styles.seeAll}>See all</Text></Text>
             <Text style={styles.fact}>{group.canInvite ? 'Any member can invite' : 'Only the creator invites'}</Text>
             <Text style={styles.fact}>{groupListings.length} active {groupListings.length === 1 ? 'listing' : 'listings'}</Text>
           </View>
