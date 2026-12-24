@@ -57,6 +57,8 @@ export function ListingCard({ listing, onEdit, onComplete, onReactivate, onRespo
             : hasImagePlaceholder(listing.id) && <View style={styles.imagePlaceholder} />)}
           <View style={styles.textColumn}>
             <Text style={styles.title}>{listing.title}</Text>
+            {listing.isMine && showOwnPoster && <View style={styles.posterRow}><Text style={styles.owner}>Posted by</Text><Text style={styles.ownerLink}>You</Text></View>}
+            {!listing.isMine && <View style={styles.posterRow}><Text style={styles.owner}>Posted by</Text><PersonLink name={listing.owner} style={styles.ownerLink} /></View>}
             {!!listing.description && <Text style={styles.description}>{listing.description}</Text>}
             <View style={styles.tagList}>{listing.tags.map((tag) => <Tag key={tag} color={listing.kind === 'wish' ? 'coral' : 'green'}>{tag}</Tag>)}</View>
           </View>
@@ -77,27 +79,26 @@ export function ListingCard({ listing, onEdit, onComplete, onReactivate, onRespo
             )) : <Text style={styles.metaText}>Private group</Text>}
           </View>
           {!!listing.acceptedCount && <Text style={styles.metaText}>{listing.acceptedCount}/{listing.quantity} accepted</Text>}
+          {!listing.isMine && <View style={styles.respond}><ActionButton
+              label="Respond"
+              onPress={(queuedPosition ? onViewMessage : listing.kind === 'offer' ? onRespond : onConnect) ?? (() => {})}
+              tone="light" icon="message"
+              disabled={!queuedPosition && (status === 'completed' || status === 'expired')}
+            /></View>}
         </View>
 
         {!!queuedPosition && <View style={styles.yourPosition}><Text style={styles.positionText}>You are #{queuedPosition} in line</Text></View>}
 
-        <View style={styles.footer}>
-          {listing.isMine && showOwnPoster && <View style={styles.ownerRow}><Text style={styles.owner}>Posted by</Text><Text style={styles.ownerLink}>You</Text></View>}
-          {!listing.isMine && <View style={styles.ownerRow}><Text style={styles.owner}>Posted by</Text><PersonLink name={listing.owner} style={styles.ownerLink} /></View>}
+        {listing.isMine && !readOnly && <View style={styles.footer}>
           <View style={styles.actions}>
             {listing.isMine && !readOnly ? <>
               {status === 'completed' || status === 'expired' ? <ActionButton label="Reactivate" onPress={onReactivate ?? (() => {})} tone="light" icon="refresh" /> : (
                 <ActionButton label="Remove" onPress={onComplete ?? (() => {})} tone="light" icon="check" />
               )}
               <ActionButton label="Edit" onPress={onEdit ?? (() => {})} tone="light" icon="edit" />
-            </> : !listing.isMine ? <ActionButton
-              label="Respond"
-              onPress={(queuedPosition ? onViewMessage : listing.kind === 'offer' ? onRespond : onConnect) ?? (() => {})}
-              tone="light" icon="message"
-              disabled={!queuedPosition && (status === 'completed' || status === 'expired')}
-            /> : null}
+            </> : null}
           </View>
-        </View>
+        </View>}
         {listing.isMine && !readOnly && !!listing.responders?.length && listing.status !== 'completed' && (
           <View style={styles.queue}>
             <Text style={styles.queueTitle}>Responses</Text>
@@ -131,7 +132,7 @@ const styles = StyleSheet.create({
   tradeFor: { color: Palette.green, fontSize: 12, fontWeight: '700', marginTop: 7 },
   detailNote: { color: Palette.muted, fontSize: 11, lineHeight: 16, marginTop: 4 },
   tagList: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 11 },
-  metaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 11, marginTop: 12, paddingTop: 10, borderTopWidth: 1, borderTopColor: Palette.line },
+  metaRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 11, marginTop: 12, paddingTop: 10, borderTopWidth: 1, borderTopColor: Palette.line },
   metaText: { color: Palette.muted, fontSize: 10, fontWeight: '600' },
   queue: { backgroundColor: Palette.amberSoft, padding: 10, borderRadius: 5, marginTop: 11, flexDirection: 'row', flexWrap: 'wrap', gap: 10, alignItems: 'center' },
   queueTitle: { color: Palette.ink, fontSize: 10, fontWeight: '900', marginRight: 2 },
@@ -142,6 +143,8 @@ const styles = StyleSheet.create({
   positionText: { color: Palette.blue, fontSize: 11, fontWeight: '800' },
   footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 12, flexWrap: 'wrap' },
   owner: { color: Palette.muted, fontSize: 10, fontWeight: '600' },
+  posterRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 },
+  respond: { marginLeft: 'auto' },
   ownerRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   ownerLink: { color: Palette.green, fontSize: 10, fontWeight: '800' },
   sharedWith: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4 },
