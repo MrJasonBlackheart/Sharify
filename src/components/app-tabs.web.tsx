@@ -10,7 +10,7 @@ import { router, usePathname } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import { icons } from '@/components/app-controls';
+import { CountBadge, icons } from '@/components/app-controls';
 import { useAppSheets } from '@/components/app-sheets';
 import { Palette } from '@/constants/community-theme';
 import { navTitles } from '@/constants/navigation';
@@ -28,7 +28,7 @@ type TabName = keyof typeof tabIcons;
 
 export default function AppTabs() {
   const wide = useIsWideScreen();
-  const { notifications, groups, selectedGroupId, setSelectedGroupId, unseenCount } = useCommunity();
+  const { notifications, conversations, groups, selectedGroupId, setSelectedGroupId, unseenCount } = useCommunity();
   const pathname = usePathname();
   const { height } = useWindowDimensions();
   const [listToggled, setListToggled] = useState<boolean | null>(null);
@@ -37,6 +37,7 @@ export default function AppTabs() {
   const groupsOpen = listToggled ?? fitsOpen;
   const onGroupsPage = pathname.startsWith('/explore');
   const { openNotifications, openProfile, openSettings, openAbout } = useAppSheets();
+  const unreadMessages = conversations.reduce((total, conversation) => total + (conversation.blocked ? 0 : conversation.unread), 0);
   const unread = notifications.filter((notification) => !notification.read).length;
 
   return (
@@ -49,7 +50,7 @@ export default function AppTabs() {
             <TabButton icon="listings" wide={wide}>{navTitles.listings}</TabButton>
           </TabTrigger>
           <TabTrigger name="activity" href="/explore" asChild>
-            <TabButton icon="activity" wide={wide}>{navTitles.groups}</TabButton>
+            <TabButton icon="activity" wide={wide} onSelect={() => setSelectedGroupId('all')}>{navTitles.groups}</TabButton>
           </TabTrigger>
           {wide && <View style={styles.chevronAnchor}>
             <Pressable onPress={() => setListToggled(!groupsOpen)} accessibilityRole="button" accessibilityLabel={groupsOpen ? 'Collapse group list' : 'Expand group list'} accessibilityState={{ expanded: groupsOpen }} hitSlop={6} style={styles.chevron}>
@@ -62,12 +63,12 @@ export default function AppTabs() {
             return (
               <Pressable key={group.id} onPress={() => { setSelectedGroupId(group.id); router.navigate('/explore'); }} accessibilityRole="link" accessibilityLabel={unseen ? `${group.name}, ${unseen} new` : group.name} style={({ pressed }) => [styles.groupItem, active && styles.groupItemActive, pressed && styles.pressed]}>
                 <Text numberOfLines={1} style={[styles.groupText, active && styles.tabTextSelected]}>{group.name}</Text>
-                {!!unseen && <View style={styles.groupBadge}><Text style={styles.badgeText}>{unseen > 9 ? '9+' : unseen}</Text></View>}
+                {!!unseen && <CountBadge count={unseen} />}
               </Pressable>
             );
           })}
           <TabTrigger name="messages" href="/messages" asChild>
-            <TabButton icon="messages" wide={wide}>{navTitles.messages}</TabButton>
+            <TabButton icon="messages" wide={wide} badge={unreadMessages}>{navTitles.messages}</TabButton>
           </TabTrigger>
           <View style={wide ? styles.sidebarActions : styles.compactActions}>
             <NavAction label={navTitles.notifications} icon="bell" badge={unread} onPress={openNotifications} wide={wide} />
@@ -86,26 +87,29 @@ function NavAction({ label, icon, onPress, badge, wide }: { label: string; icon:
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => StyleSheet.flatten([styles.tabButton, wide ? styles.tabButtonWide : styles.tabButtonCompact, pressed && styles.pressed])}>
       <View>
         <SymbolView name={icons[icon]} size={18} tintColor={Palette.muted} />
-        {!!badge && <View style={styles.badge}><Text style={styles.badgeText}>{badge > 9 ? '9+' : badge}</Text></View>}
+        {!!badge && <CountBadge count={badge} style={styles.badge} />}
       </View>
       <Text numberOfLines={1} style={[styles.tabText, !wide && styles.tabTextCompact]}>{label}</Text>
     </Pressable>
   );
 }
 
-export function TabButton({ children, isFocused, icon, wide = false, ...props }: TabTriggerSlotProps & { icon: TabName; wide?: boolean }) {
+export function TabButton({ children, isFocused, icon, wide = false, onSelect, badge, ...props }: TabTriggerSlotProps & { icon: TabName; wide?: boolean; onSelect?: () => void; badge?: number }) {
   const { ref, ...pressableProps } = props;
 
   return (
-    <Pressable {...pressableProps} accessibilityRole="tab" accessibilityState={{ selected: isFocused }} style={({ pressed }) => StyleSheet.flatten([styles.tabButton, wide ? styles.tabButtonWide : styles.tabButtonCompact, isFocused && styles.tabButtonSelected, pressed && styles.pressed])}>
-      <SymbolView name={tabIcons[icon]} size={18} tintColor={isFocused ? Palette.green : Palette.muted} />
+    <Pressable {...pressableProps} onPress={(event) => { onSelect?.(); pressableProps.onPress?.(event); }} accessibilityRole="tab" accessibilityState={{ selected: isFocused }} style={({ pressed }) => StyleSheet.flatten([styles.tabButton, wide ? styles.tabButtonWide : styles.tabButtonCompact, isFocused && styles.tabButtonSelected, pressed && styles.pressed])}>
+      <View>
+        <SymbolView name={tabIcons[icon]} size={18} tintColor={isFocused ? Palette.green : Palette.muted} />
+        {!!badge && <CountBadge count={badge} style={styles.badge} />}
+      </View>
       <Text numberOfLines={1} style={[styles.tabText, !wide && styles.tabTextCompact, isFocused && styles.tabTextSelected]}>{children}</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  brand: { color: Palette.green, fontFamily: 'Georgia', fontSize: 18, fontWeight: '700', letterSpacing: 3, paddingHorizontal: 12, paddingBottom: 14, userSelect: 'none' },
+  brand: { color: Palette.green, fontFamily: 'Georgia', fontSize: 13, fontWeight: '700', letterSpacing: 2, paddingHorizontal: 12, paddingBottom: 14, userSelect: 'none' },
   slot: { height: '100%' },
   slotWide: { paddingLeft: 220 },
   slotCompact: { paddingBottom: 78 },
@@ -150,11 +154,9 @@ const styles = StyleSheet.create({
   groupItem: { minHeight: 36, marginLeft: 30, marginTop: -4, borderRadius: 6, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 8 },
   groupItemActive: { backgroundColor: Palette.greenSoft },
   groupText: { flexShrink: 1, color: Palette.muted, fontSize: 12, fontWeight: '600' },
-  groupBadge: { minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center', backgroundColor: Palette.coral },
   sidebarActions: { marginTop: 'auto', gap: 7 },
   compactActions: { flex: 3, flexDirection: 'row', alignItems: 'center' },
-  badge: { position: 'absolute', top: -5, right: -8, minWidth: 15, height: 15, borderRadius: 8, paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center', backgroundColor: Palette.coral },
-  badgeText: { color: Palette.white, fontSize: 9, fontWeight: '800' },
+  badge: { position: 'absolute', top: -5, right: -8 },
   tabText: { color: Palette.muted, fontSize: 12, fontWeight: '700' },
   tabTextCompact: { fontSize: 9, textAlign: 'center' },
   tabTextSelected: { color: Palette.green, fontWeight: '800' },
