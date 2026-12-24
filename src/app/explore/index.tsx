@@ -1,11 +1,12 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ActionButton, AppHeader, Card } from '@/components/app-controls';
 import { GroupManagerSheet } from '@/components/group-manager-sheet';
 import { ListingEditor } from '@/components/listing-editor';
 import { PossibleMatches } from '@/components/possible-matches';
+import { Masonry } from '@/components/masonry';
 import { ListingCard } from '@/components/listing-card';
 import { SearchFilter, matchesSearch, type ListingScope } from '@/components/search-filter';
 import { Palette } from '@/constants/community-theme';
@@ -13,7 +14,6 @@ import { navTitles } from '@/constants/navigation';
 import { getListingStatus, useCommunity, type Listing, type NewListing } from '@/state/community-context';
 
 
-const GRID_GAP = 14;
 
 export default function ActivityScreen() {
   const {
@@ -25,9 +25,6 @@ export default function ActivityScreen() {
   const [groupManagerVisible, setGroupManagerVisible] = useState(false);
   const [connectingWish, setConnectingWish] = useState<Listing | null>(null);
   const [notice, setNotice] = useState('');
-  const [gridWidth, setGridWidth] = useState(0);
-  const columns = gridWidth >= 580 ? 2 : 1;
-  const cellWidth = gridWidth ? (gridWidth - GRID_GAP * (columns - 1)) / columns : undefined;
   const [query, setQuery] = useState('');
   const [scope, setScope] = useState<ListingScope>('All');
   const [menuOpen, setMenuOpen] = useState(false);
@@ -102,9 +99,7 @@ export default function ActivityScreen() {
         )}
 
         {notice ? <Pressable onPress={() => setNotice('')} style={styles.notice}><Text style={styles.noticeText}>{notice}</Text><Text style={styles.dismiss}>x</Text></Pressable> : null}
-        <View style={styles.grid} onLayout={(event: LayoutChangeEvent) => setGridWidth(Math.floor(event.nativeEvent.layout.width))}>
-        {feed.map((listing) => (
-          <View key={listing.id} style={{ width: cellWidth }}>
+        <Masonry items={feed} keyOf={(listing) => listing.id} render={(listing) => (
             <ListingCard
               listing={listing}
               readOnly
@@ -116,9 +111,7 @@ export default function ActivityScreen() {
             >
               <PossibleMatches offer={listing} />
             </ListingCard>
-          </View>
-        ))}
-        </View>
+        )} />
         {!feed.length && <Card style={styles.empty}><Text style={styles.emptyTitle}>A quiet group, for now</Text><Text style={styles.emptyCopy}>New offers and requests shared here will appear in this feed.</Text></Card>}
       </ScrollView>
 
@@ -162,7 +155,6 @@ const styles = StyleSheet.create({
   fact: { color: Palette.ink, fontSize: 12 },
   factStrong: { fontWeight: '800' },
   seeAll: { color: Palette.green, fontWeight: '800', textDecorationLine: 'underline' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: GRID_GAP, alignItems: 'flex-start' },
   notice: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 11, backgroundColor: Palette.greenSoft, borderRadius: 5, marginBottom: 8 },
   noticeText: { flex: 1, color: Palette.green, fontWeight: '700', fontSize: 11, lineHeight: 16 },
   dismiss: { color: Palette.muted, fontWeight: '800' },

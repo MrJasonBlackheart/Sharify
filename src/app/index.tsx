@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ActionButton, AppHeader, Card } from '@/components/app-controls';
+import { Masonry } from '@/components/masonry';
 import { ListingCard } from '@/components/listing-card';
 import { SearchFilter, matchesSearch, type ListingScope } from '@/components/search-filter';
 import { PossibleMatches } from '@/components/possible-matches';
@@ -10,7 +11,6 @@ import { Palette } from '@/constants/community-theme';
 import { navTitles } from '@/constants/navigation';
 import { getListingStatus, useCommunity, type Listing, type ListingKind, type NewListing } from '@/state/community-context';
 
-const GRID_GAP = 14;
 
 const filters = [
   { id: 'active', label: 'Active' },
@@ -32,7 +32,6 @@ export default function ListingsScreen() {
   const [editing, setEditing] = useState<Listing | undefined>();
   const [editorKey, setEditorKey] = useState(0);
   const [initialKind, setInitialKind] = useState<ListingKind>('offer');
-  const [gridWidth, setGridWidth] = useState(0);
   const [savedNotice, setSavedNotice] = useState('');
 
   const mine = useMemo(() => listings.filter((listing) => listing.isMine), [listings]);
@@ -55,10 +54,6 @@ export default function ListingsScreen() {
     setEditing(undefined);
     setSavedNotice('Your listing was deleted.');
   };
-
-  const columns = gridWidth >= 580 ? 2 : 1;
-  const cellWidth = gridWidth ? (gridWidth - GRID_GAP * (columns - 1)) / columns : undefined;
-  const onGridLayout = (event: LayoutChangeEvent) => setGridWidth(Math.floor(event.nativeEvent.layout.width));
 
   const saveListing = (draft: NewListing, id?: string) => {
     if (id) updateListing(id, draft);
@@ -86,9 +81,7 @@ export default function ListingsScreen() {
 
         {savedNotice ? <Pressable onPress={() => setSavedNotice('')} style={styles.savedNotice}><Text style={styles.savedText}>{savedNotice}</Text><Text style={styles.dismissText}>Dismiss</Text></Pressable> : null}
 
-        <View style={styles.grid} onLayout={onGridLayout}>
-        {visibleListings.map((listing) => (
-          <View key={listing.id} style={{ width: cellWidth }}>
+        <Masonry items={visibleListings} keyOf={(listing) => listing.id} render={(listing) => (
             <ListingCard
               listing={listing}
               onEdit={() => { setEditorKey((current) => current + 1); setEditing(listing); setEditorVisible(true); }}
@@ -97,9 +90,7 @@ export default function ListingsScreen() {
             >
             <PossibleMatches offer={listing} />
             </ListingCard>
-          </View>
-        ))}
-        </View>
+        )} />
         {!visibleListings.length && <Card style={styles.emptyCard}><Text style={styles.emptyTitle}>Nothing in this view yet</Text><Text style={styles.emptyBody}>Add an offer or a request and choose which groups can see it.</Text><ActionButton label="Create a listing" icon="plus" onPress={() => openNew()} disabled={filter === 'archived'} /></Card>}
 
       </ScrollView>
@@ -111,7 +102,6 @@ export default function ListingsScreen() {
 const styles = StyleSheet.create({
   scroll: { flex: 1, backgroundColor: Palette.canvas },
   page: { flexGrow: 1, backgroundColor: Palette.canvas, paddingHorizontal: 22, paddingTop: 14, paddingBottom: 42, maxWidth: 1120, width: '100%', alignSelf: 'center' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: GRID_GAP, alignItems: 'flex-start' },
   filterBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 16, flexWrap: 'wrap' },
   filters: { flexDirection: 'row', padding: 3, borderRadius: 7, backgroundColor: '#e8e9e1', gap: 2 },
   filterButton: { minHeight: 34, justifyContent: 'center', paddingHorizontal: 11, borderRadius: 5 },
