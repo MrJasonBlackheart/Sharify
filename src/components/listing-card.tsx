@@ -39,10 +39,12 @@ export function ListingCard({ listing, onEdit, onComplete, onReactivate, onRespo
     if (conversationId) router.navigate({ pathname: '/messages', params: { conversationId } });
   };
 
+  const showsImage = listing.kind !== 'wish' && (!!listing.image || hasImagePlaceholder(listing.id));
+
   return (
     <Card style={styles.card}>
       <View style={styles.content}>
-        <View style={styles.topline}>
+        <View style={[styles.topline, showsImage && styles.toplineWithImage]}>
           <View style={[styles.kindLabel, listing.kind === 'wish' ? styles.wishKind : styles.offerKind]}>
             <Text style={[styles.kindText, listing.kind === 'wish' ? styles.wishText : styles.offerText]}>{listing.kind === 'wish' ? 'REQUEST' : offerLabel[listing.offerType ?? 'give'].toUpperCase()}</Text>
           </View>
@@ -115,6 +117,7 @@ const styles = StyleSheet.create({
   mainRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 17 },
   textColumn: { flex: 1, minWidth: 0 },
   content: { minWidth: 0 },
+  toplineWithImage: { marginBottom: 18 },
   topline: { flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 9 },
   kindLabel: { borderRadius: 999, paddingHorizontal: 7, paddingVertical: 4 },
   wishKind: { backgroundColor: Palette.coralSoft },
