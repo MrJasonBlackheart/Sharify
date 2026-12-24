@@ -41,9 +41,6 @@ export function ListingCard({ listing, onEdit, onComplete, onReactivate, onRespo
 
   return (
     <Card style={styles.card}>
-      {!(listing.kind === 'wish' && listing.isMine) && (listing.image
-        ? <Image source={listing.image} style={styles.cardImage} contentFit="cover" />
-        : hasImagePlaceholder(listing.id) && <View style={styles.imagePlaceholder} />)}
       <View style={styles.content}>
         <View style={styles.topline}>
           <View style={[styles.kindLabel, listing.kind === 'wish' ? styles.wishKind : styles.offerKind]}>
@@ -52,15 +49,22 @@ export function ListingCard({ listing, onEdit, onComplete, onReactivate, onRespo
           {!!listing.expiresAt && status !== 'completed' && <Text style={styles.metaText}>{formatExpiry(listing.expiresAt, now)}</Text>}
           <StatusLabel status={status} />
         </View>
-        <Text style={styles.title}>{listing.title}</Text>
-        {!!listing.description && <Text style={styles.description}>{listing.description}</Text>}
+        <View style={styles.mainRow}>
+          {!(listing.kind === 'wish' && listing.isMine) && (listing.image
+            ? <Image source={listing.image} style={styles.cardImage} contentFit="cover" />
+            : hasImagePlaceholder(listing.id) && <View style={styles.imagePlaceholder} />)}
+          <View style={styles.textColumn}>
+            <Text style={styles.title}>{listing.title}</Text>
+            {!!listing.description && <Text style={styles.description}>{listing.description}</Text>}
+            <View style={styles.tagList}>{listing.tags.map((tag) => <Tag key={tag} color={listing.kind === 'wish' ? 'coral' : 'green'}>{tag}</Tag>)}</View>
+          </View>
+        </View>
         {!!listing.photoUri && !(listing.kind === 'wish' && listing.isMine) && <Image source={{ uri: listing.photoUri }} style={styles.photo} contentFit="cover" />}
         {!!listing.tradeFor && <Text style={styles.tradeFor}>Would trade for: {listing.tradeFor}</Text>}
         {listing.openToOffers && <Text style={styles.tradeFor}>Open to trade offers</Text>}
         {!!listing.returnBy && <Text style={styles.detailNote}>Suggested return: {listing.returnBy}</Text>}
         {!!listing.useBy && <Text style={styles.detailNote}>Use by: {listing.useBy}</Text>}
         {!!listing.allergens && <Text style={styles.detailNote}>Food notes: {listing.allergens}</Text>}
-        <View style={styles.tagList}>{listing.tags.map((tag) => <Tag key={tag} color={listing.kind === 'wish' ? 'coral' : 'green'}>{tag}</Tag>)}</View>
         <View style={styles.metaRow}>
           <View style={styles.sharedWith}>
             <Text style={styles.metaText}>Shared with:</Text>
@@ -106,8 +110,10 @@ export function ListingCard({ listing, onEdit, onComplete, onReactivate, onRespo
 
 const styles = StyleSheet.create({
   card: { marginBottom: 11 },
-  cardImage: { width: '50%', aspectRatio: 1, borderRadius: 6, marginBottom: 12 },
-  imagePlaceholder: { width: '50%', aspectRatio: 1, borderRadius: 6, backgroundColor: '#e9e9e6', marginBottom: 12 },
+  cardImage: { width: '40%', aspectRatio: 1, borderRadius: 6 },
+  imagePlaceholder: { width: '40%', aspectRatio: 1, borderRadius: 6, backgroundColor: '#e9e9e6' },
+  mainRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 17 },
+  textColumn: { flex: 1, minWidth: 0 },
   content: { minWidth: 0 },
   topline: { flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 9 },
   kindLabel: { borderRadius: 4, paddingHorizontal: 7, paddingVertical: 4 },
