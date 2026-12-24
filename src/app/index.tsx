@@ -76,7 +76,7 @@ export default function ListingsScreen() {
         </View>
 
         <View style={styles.toolbar}>
-          <SearchFilter query={query} onQueryChange={setQuery} scope={scope} onScopeChange={setScope} sort={sort} onSortChange={setSort} menuOpen={menuOpen} onMenuOpenChange={setMenuOpen} />
+          <SearchFilter query={query} onQueryChange={setQuery} scope={scope} onScopeChange={setScope} scopes={['All', 'Offers', 'Requests', 'Yours']} sort={sort} onSortChange={setSort} menuOpen={menuOpen} onMenuOpenChange={setMenuOpen} />
           <ActionButton label="Add listing" icon="plus" onPress={() => openNew()} tone="dark" disabled={filter === 'archived'} />
         </View>
 

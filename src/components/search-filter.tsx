@@ -4,7 +4,7 @@ import { IconButton } from '@/components/app-controls';
 import { Palette } from '@/constants/community-theme';
 import type { Listing } from '@/state/community-context';
 
-export const listingScopes = ['All', 'Offers', 'Requests', 'Yours'] as const;
+export const listingScopes = ['All', 'New', 'Offers', 'Requests', 'Yours'] as const;
 export type ListingScope = typeof listingScopes[number];
 
 export const listingSorts = ['Newest', 'Oldest', 'Expiration'] as const;
@@ -17,13 +17,14 @@ export function sortListings(listings: Listing[], sort: ListingSort) {
   return listings;
 }
 
-export function matchesSearch(listing: Listing, query: string, scope: ListingScope) {
+export function matchesSearch(listing: Listing, query: string, scope: ListingScope, newIds?: Set<string>) {
   const needle = query.trim().toLowerCase();
-  return (scope === 'All' || (scope === 'Offers' && listing.kind === 'offer') || (scope === 'Requests' && listing.kind === 'wish') || (scope === 'Yours' && listing.isMine)) &&
+  return (scope === 'All' || (scope === 'New' && !!newIds?.has(listing.id)) || (scope === 'Offers' && listing.kind === 'offer') || (scope === 'Requests' && listing.kind === 'wish') || (scope === 'Yours' && listing.isMine)) &&
     (!needle || [listing.title, listing.description, listing.owner, ...listing.tags].some((text) => text?.toLowerCase().includes(needle)));
 }
 
-export function SearchFilter({ query, onQueryChange, scope, onScopeChange, sort, onSortChange, menuOpen, onMenuOpenChange }: {
+export function SearchFilter({ query, onQueryChange, scope, onScopeChange, sort, onSortChange, menuOpen, onMenuOpenChange, scopes = listingScopes }: {
+  scopes?: readonly ListingScope[];
   query: string;
   onQueryChange: (value: string) => void;
   scope: ListingScope;
@@ -45,7 +46,7 @@ export function SearchFilter({ query, onQueryChange, scope, onScopeChange, sort,
         {menuOpen && <Pressable accessibilityLabel="Close filter menu" onPress={() => onMenuOpenChange(false)} style={styles.backdrop} />}
         {menuOpen && <View style={styles.menu}>
           <Text style={styles.menuHeading}>Filter</Text>
-          {listingScopes.map((item) => <Pressable key={item} onPress={() => { onScopeChange(item); onMenuOpenChange(false); }} accessibilityRole="menuitem" style={[styles.menuItem, scope === item && styles.menuItemSelected]}><Text style={[styles.menuText, scope === item && styles.menuTextSelected]}>{item}</Text></Pressable>)}
+          {scopes.map((item) => <Pressable key={item} onPress={() => { onScopeChange(item); onMenuOpenChange(false); }} accessibilityRole="menuitem" style={[styles.menuItem, scope === item && styles.menuItemSelected]}><Text style={[styles.menuText, scope === item && styles.menuTextSelected]}>{item}</Text></Pressable>)}
           <View style={styles.menuDivider} />
           <Text style={styles.menuHeading}>Sort</Text>
           {listingSorts.map((item) => <Pressable key={item} onPress={() => { onSortChange(item); onMenuOpenChange(false); }} accessibilityRole="menuitem" style={[styles.menuItem, sort === item && styles.menuItemSelected]}><Text style={[styles.menuText, sort === item && styles.menuTextSelected]}>{item}</Text></Pressable>)}
