@@ -39,6 +39,7 @@ export interface Listing {
   useBy?: string;
   allergens?: string;
   photoUri?: string;
+  image?: number;
 }
 
 export interface AppNotification {
@@ -189,13 +190,13 @@ const initialListings: Listing[] = [
     status: 'available', quantity: 1, responses: 0,
   },
   {
-    id: 'mine-seedlings', kind: 'offer', owner: 'You', isMine: true,
+    id: 'mine-seedlings', kind: 'offer', owner: 'You', isMine: true, image: require('../../assets/listings/seed-starters.jpg'),
     title: 'Starter plants for a sunny sill', description: 'Basil and marigold seedlings in reused pots.',
     offerType: 'give', tags: ['garden', 'plants'], groupIds: ['maple'],
     status: 'available', expires: 'In 3 days', expiresAt: inHours(72), quantity: 5, responses: 0,
   },
   {
-    id: 'mine-compost-bin', kind: 'offer', owner: 'You', isMine: true,
+    id: 'mine-compost-bin', kind: 'offer', owner: 'You', isMine: true, image: require('../../assets/listings/compost-bin.jpg'),
     title: 'Rolling compost bin', description: 'Clean and ready to lend for a few weeks.',
     offerType: 'lend', tags: ['garden', 'home'], groupIds: ['maple'],
     status: 'pending', expires: 'In 2 weeks', expiresAt: inHours(336), quantity: 1, acceptedCount: 0, responses: 2, responders: ['Ari', 'Morgan'],
