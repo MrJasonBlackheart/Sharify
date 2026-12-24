@@ -20,6 +20,8 @@ export const icons = {
   message: { ios: 'bubble.left', android: 'chat_bubble_outline', web: 'chat_bubble_outline' },
   send: { ios: 'paperplane', android: 'send', web: 'send' },
   settings: { ios: 'gearshape', android: 'settings', web: 'settings' },
+  chevronDown: { ios: 'chevron.down', android: 'expand_more', web: 'expand_more' },
+  chevronRight: { ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' },
   info: { ios: 'info.circle', android: 'info', web: 'info' },
   heart: { ios: 'heart', android: 'favorite_border', web: 'favorite_border' },
   filter: { ios: 'line.3.horizontal.decrease', android: 'filter_list', web: 'filter_list' },

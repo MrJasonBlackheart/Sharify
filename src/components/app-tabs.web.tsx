@@ -6,7 +6,9 @@ import {
   TabTriggerSlotProps,
 } from 'expo-router/ui';
 import { SymbolView } from 'expo-symbols';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { router, usePathname } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { icons } from '@/components/app-controls';
 import { useAppSheets } from '@/components/app-sheets';
@@ -20,11 +22,20 @@ const tabIcons = {
   activity: { ios: 'person.2', android: 'groups', web: 'groups' },
   messages: { ios: 'bubble.left.and.bubble.right', android: 'chat', web: 'chat' },
 } as const;
+const GROUP_ROW_HEIGHT = 36;
+const RESERVED_HEIGHT = 470;
 type TabName = keyof typeof tabIcons;
 
 export default function AppTabs() {
   const wide = useIsWideScreen();
-  const { notifications } = useCommunity();
+  const { notifications, groups, selectedGroupId, setSelectedGroupId, unseenCount } = useCommunity();
+  const pathname = usePathname();
+  const { height } = useWindowDimensions();
+  const [listToggled, setListToggled] = useState<boolean | null>(null);
+  // Open by default unless the group list would crowd the actions pinned at the bottom.
+  const fitsOpen = groups.length * GROUP_ROW_HEIGHT <= height - RESERVED_HEIGHT;
+  const groupsOpen = listToggled ?? fitsOpen;
+  const onGroupsPage = pathname.startsWith('/explore');
   const { openNotifications, openProfile, openSettings, openAbout } = useAppSheets();
   const unread = notifications.filter((notification) => !notification.read).length;
 
@@ -40,6 +51,21 @@ export default function AppTabs() {
           <TabTrigger name="activity" href="/explore" asChild>
             <TabButton icon="activity" wide={wide}>{navTitles.groups}</TabButton>
           </TabTrigger>
+          {wide && <View style={styles.chevronAnchor}>
+            <Pressable onPress={() => setListToggled(!groupsOpen)} accessibilityRole="button" accessibilityLabel={groupsOpen ? 'Collapse group list' : 'Expand group list'} accessibilityState={{ expanded: groupsOpen }} hitSlop={6} style={styles.chevron}>
+              <SymbolView name={groupsOpen ? icons.chevronDown : icons.chevronRight} size={16} tintColor={Palette.muted} />
+            </Pressable>
+          </View>}
+          {wide && groupsOpen && groups.map((group) => {
+            const unseen = unseenCount(group.id);
+            const active = onGroupsPage && selectedGroupId === group.id;
+            return (
+              <Pressable key={group.id} onPress={() => { setSelectedGroupId(group.id); router.navigate('/explore'); }} accessibilityRole="link" accessibilityLabel={unseen ? `${group.name}, ${unseen} new` : group.name} style={({ pressed }) => [styles.groupItem, active && styles.groupItemActive, pressed && styles.pressed]}>
+                <Text numberOfLines={1} style={[styles.groupText, active && styles.tabTextSelected]}>{group.name}</Text>
+                {!!unseen && <View style={styles.groupBadge}><Text style={styles.badgeText}>{unseen > 9 ? '9+' : unseen}</Text></View>}
+              </Pressable>
+            );
+          })}
           <TabTrigger name="messages" href="/messages" asChild>
             <TabButton icon="messages" wide={wide}>{navTitles.messages}</TabButton>
           </TabTrigger>
@@ -118,6 +144,13 @@ const styles = StyleSheet.create({
   tabButtonWide: { width: '100%', justifyContent: 'flex-start' },
   tabButtonCompact: { flex: 1, minWidth: 0, flexDirection: 'column', justifyContent: 'center', gap: 3, paddingHorizontal: 2 },
   tabButtonSelected: { backgroundColor: Palette.greenSoft },
+  // Zero-height anchor so the chevron overlays the Groups row without wrapping the tab trigger.
+  chevronAnchor: { height: 0, marginBottom: -7, zIndex: 2 },
+  chevron: { position: 'absolute', right: 8, top: -34, width: 22, height: 22, alignItems: 'center', justifyContent: 'center', zIndex: 2 },
+  groupItem: { minHeight: 36, marginLeft: 30, marginTop: -4, borderRadius: 6, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  groupItemActive: { backgroundColor: Palette.greenSoft },
+  groupText: { flexShrink: 1, color: Palette.muted, fontSize: 12, fontWeight: '600' },
+  groupBadge: { minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center', backgroundColor: Palette.coral },
   sidebarActions: { marginTop: 'auto', gap: 7 },
   compactActions: { flex: 3, flexDirection: 'row', alignItems: 'center' },
   badge: { position: 'absolute', top: -5, right: -8, minWidth: 15, height: 15, borderRadius: 8, paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center', backgroundColor: Palette.coral },

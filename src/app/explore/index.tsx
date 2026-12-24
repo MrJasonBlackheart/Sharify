@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ActionButton, AppHeader, Card } from '@/components/app-controls';
@@ -19,7 +19,7 @@ import { getListingStatus, useCommunity, type Listing, type NewListing } from '@
 export default function ActivityScreen() {
   const {
     groups, listings, conversations, now, selectedGroupId, setSelectedGroupId, responsePositions,
-    beginResponse, sendOfferMessage, displayName, addListing,
+    beginResponse, sendOfferMessage, displayName, addListing, viewGroup, newListingIds,
   } = useCommunity();
   const { openMembers } = useAppSheets();
   const group = groups.find((item) => item.id === selectedGroupId);
@@ -39,8 +39,20 @@ export default function ActivityScreen() {
   ), [listings, now, selectedGroupId]);
 
   const feed = useMemo(() => {
-    return sortListings(groupListings.filter((listing) => matchesSearch(listing, query, scope)), sort);
-  }, [groupListings, query, scope, sort]);
+    return sortListings(groupListings.filter((listing) => matchesSearch(listing, query, scope, scope === 'New' ? newListingIds(selectedGroupId) : undefined)), sort);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [groupListings, query, scope, sort, selectedGroupId, listings]);
+
+  const lastViewed = useRef<string | null>(null);
+  useEffect(() => {
+    if (selectedGroupId === 'all') {
+      lastViewed.current = null;
+      return;
+    }
+    viewGroup(selectedGroupId, lastViewed.current !== selectedGroupId);
+    lastViewed.current = selectedGroupId;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedGroupId, listings]);
 
   const saveListing = (draft: NewListing) => {
     addListing(draft);

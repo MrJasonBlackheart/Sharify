@@ -39,3 +39,7 @@ This is not a production-ready secure service. Do not enter real personal inform
 ## About page
 
 The About page (menu item beneath Settings) has a draft description of Sharify and a placeholder Donate button. The button does not link anywhere or handle payments; it only shows a prototype notice.
+
+## Group menu and new listings
+
+On wide screens the menu lists your groups under Groups, each with a badge counting listings you have not seen since you last viewed that group; the badge clears when you open the group. The Groups filter menu has a "New" option showing those listings for the current visit. Seen/unseen state is in-memory prototype data and resets on restart.

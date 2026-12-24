@@ -121,6 +121,9 @@ interface CommunityContextValue {
   pushNotifications: boolean;
   availableTags: (groupIds: string[]) => string[];
   setSelectedGroupId: (id: string) => void;
+  unseenCount: (groupId: string) => number;
+  viewGroup: (groupId: string, fresh: boolean) => void;
+  newListingIds: (groupId: string) => Set<string>;
   addListing: (listing: NewListing) => void;
   updateListing: (id: string, listing: NewListing) => void;
   beginResponse: (listingId: string) => string;
@@ -284,6 +287,26 @@ export function CommunityProvider({ children }: PropsWithChildren) {
   const conversations = rawConversations.map((conversation) => ({ ...conversation, blocked: blockedPeople.includes(conversation.person) }));
   const [responsePositions, setResponsePositions] = useState<Record<string, number>>({});
   const [selectedGroupId, setSelectedGroupId] = useState('all');
+  // Listings already seen per group, seeded so the demo shows one unseen listing per group.
+  const [seenIds, setSeenIds] = useState<Record<string, string[]>>(() => Object.fromEntries(initialGroups.map((group) => {
+    const others = initialListings.filter((item) => !item.isMine && item.groupIds.includes(group.id));
+    return [group.id, others.slice(1).map((item) => item.id)];
+  })));
+  const [visitNew, setVisitNew] = useState<Record<string, string[]>>({});
+  const unseenIn = (groupId: string) => listings.filter((item) => !item.isMine && item.groupIds.includes(groupId) && !(seenIds[groupId] ?? []).includes(item.id)).map((item) => item.id);
+  const unseenCount = (groupId: string) => unseenIn(groupId).length;
+  const viewGroup = (groupId: string, fresh: boolean) => {
+    const unseen = unseenIn(groupId);
+    if (!fresh && !unseen.length) return;
+    setVisitNew((current) => ({ ...current, [groupId]: fresh ? unseen : [...new Set([...(current[groupId] ?? []), ...unseen])] }));
+    if (unseen.length) setSeenIds((current) => ({ ...current, [groupId]: [...(current[groupId] ?? []), ...unseen] }));
+  };
+  const newListingIds = (groupId: string) => {
+    const ids = new Set<string>();
+    const scoped = groupId === 'all' ? groups.map((group) => group.id) : [groupId];
+    scoped.forEach((id) => [...(visitNew[id] ?? []), ...unseenIn(id)].forEach((listingId) => ids.add(listingId)));
+    return ids;
+  };
   const [displayName, setDisplayName] = useState('Jamie Rivera');
   const [avatarUri, setAvatarUri] = useState<string | undefined>();
   const [emailNotifications, setEmailNotifications] = useState(false);
@@ -517,7 +540,7 @@ export function CommunityProvider({ children }: PropsWithChildren) {
   return (
     <CommunityContext.Provider value={{
       groups, listings, notifications, conversations, responsePositions, now, selectedGroupId, displayName, avatarUri, setAvatarUri,
-      emailNotifications, pushNotifications, availableTags, setSelectedGroupId, addListing,
+      emailNotifications, pushNotifications, availableTags, setSelectedGroupId, unseenCount, viewGroup, newListingIds, addListing,
       updateListing,
       beginResponse, confirmResponse, cancelResponse, queuePositionFor, completeListing, reactivateListing, deleteListing,
       sendOfferMessage, markConversationRead, startConversation, markNotificationsRead, deleteNotifications,
