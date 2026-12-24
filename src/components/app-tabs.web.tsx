@@ -49,6 +49,9 @@ export default function AppTabs() {
           <TabTrigger name="listings" href="/" asChild>
             <TabButton icon="listings" wide={wide}>{navTitles.listings}</TabButton>
           </TabTrigger>
+          <TabTrigger name="messages" href="/messages" asChild>
+            <TabButton icon="messages" wide={wide} badge={unreadMessages}>{navTitles.messages}</TabButton>
+          </TabTrigger>
           <TabTrigger name="activity" href="/explore" asChild>
             <TabButton icon="activity" wide={wide} onSelect={() => setSelectedGroupId('all')}>{navTitles.groups}</TabButton>
           </TabTrigger>
@@ -67,9 +70,6 @@ export default function AppTabs() {
               </Pressable>
             );
           })}
-          <TabTrigger name="messages" href="/messages" asChild>
-            <TabButton icon="messages" wide={wide} badge={unreadMessages}>{navTitles.messages}</TabButton>
-          </TabTrigger>
           <View style={wide ? styles.sidebarActions : styles.compactActions}>
             <NavAction label={navTitles.notifications} icon="bell" badge={unread} onPress={openNotifications} wide={wide} />
             <NavAction label={navTitles.profile} icon="profile" onPress={openProfile} wide={wide} />
