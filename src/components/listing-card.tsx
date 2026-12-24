@@ -104,7 +104,7 @@ export function ListingCard({ listing, onEdit, onComplete, onReactivate, onRespo
 
 const styles = StyleSheet.create({
   card: { marginBottom: 11 },
-  imagePlaceholder: { height: 120, borderRadius: 6, backgroundColor: '#e9e9e6', marginBottom: 12 },
+  imagePlaceholder: { width: '50%', aspectRatio: 1, borderRadius: 6, backgroundColor: '#e9e9e6', marginBottom: 12 },
   content: { minWidth: 0 },
   topline: { flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 9 },
   kindLabel: { borderRadius: 4, paddingHorizontal: 7, paddingVertical: 4 },
@@ -115,7 +115,7 @@ const styles = StyleSheet.create({
   offerText: { color: Palette.green },
   title: { color: Palette.ink, fontFamily: 'Georgia', fontSize: 19, lineHeight: 25 },
   description: { color: Palette.muted, fontSize: 12, lineHeight: 18, marginTop: 5 },
-  photo: { width: '100%', maxWidth: 390, height: 170, borderRadius: 5, marginTop: 11, backgroundColor: Palette.line },
+  photo: { width: '50%', aspectRatio: 1, borderRadius: 5, marginTop: 11, backgroundColor: Palette.line },
   tradeFor: { color: Palette.green, fontSize: 12, fontWeight: '700', marginTop: 7 },
   detailNote: { color: Palette.muted, fontSize: 11, lineHeight: 16, marginTop: 4 },
   tagList: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 11 },
