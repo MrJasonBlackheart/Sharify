@@ -42,6 +42,6 @@ const styles = StyleSheet.create({
   card: { padding: 12, borderRadius: 6, borderWidth: 1, borderColor: Palette.amber, backgroundColor: '#fffaf0' },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   wish: { flex: 1, color: Palette.ink, fontSize: 12, fontWeight: '700' },
-  replied: { color: Palette.green, backgroundColor: Palette.greenSoft, borderRadius: 4, paddingHorizontal: 7, paddingVertical: 3, fontSize: 9, fontWeight: '900', overflow: 'hidden' },
+  replied: { color: Palette.green, backgroundColor: Palette.greenSoft, borderRadius: 999, paddingHorizontal: 7, paddingVertical: 3, fontSize: 9, fontWeight: '900', overflow: 'hidden' },
   meta: { color: Palette.muted, fontSize: 10, marginTop: 3 },
 });

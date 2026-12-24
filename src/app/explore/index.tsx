@@ -8,7 +8,7 @@ import { ListingEditor } from '@/components/listing-editor';
 import { PossibleMatches } from '@/components/possible-matches';
 import { Masonry } from '@/components/masonry';
 import { ListingCard } from '@/components/listing-card';
-import { SearchFilter, matchesSearch, type ListingScope } from '@/components/search-filter';
+import { SearchFilter, matchesSearch, sortListings, type ListingScope, type ListingSort } from '@/components/search-filter';
 import { Palette } from '@/constants/community-theme';
 import { navTitles } from '@/constants/navigation';
 import { getListingStatus, useCommunity, type Listing, type NewListing } from '@/state/community-context';
@@ -27,6 +27,7 @@ export default function ActivityScreen() {
   const [notice, setNotice] = useState('');
   const [query, setQuery] = useState('');
   const [scope, setScope] = useState<ListingScope>('All');
+  const [sort, setSort] = useState<ListingSort>('Newest');
   const [menuOpen, setMenuOpen] = useState(false);
   const [editorVisible, setEditorVisible] = useState(false);
   const [editorKey, setEditorKey] = useState(0);
@@ -36,8 +37,8 @@ export default function ActivityScreen() {
   ), [listings, now, selectedGroupId]);
 
   const feed = useMemo(() => {
-    return groupListings.filter((listing) => matchesSearch(listing, query, scope));
-  }, [groupListings, query, scope]);
+    return sortListings(groupListings.filter((listing) => matchesSearch(listing, query, scope)), sort);
+  }, [groupListings, query, scope, sort]);
 
   const saveListing = (draft: NewListing) => {
     addListing(draft);
@@ -75,12 +76,12 @@ export default function ActivityScreen() {
         <View style={styles.groupSelectorRow}>
           <ScrollView horizontal style={styles.groupScroll} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.groupChoices}>
             <Pressable onPress={() => setSelectedGroupId('all')} style={[styles.groupChoice, selectedGroupId === 'all' && styles.groupChoiceSelected]}><Text style={[styles.groupChoiceText, selectedGroupId === 'all' && styles.groupChoiceTextSelected]}>All</Text></Pressable>
-            {groups.map((group) => <Pressable key={group.id} onPress={() => setSelectedGroupId(group.id)} style={[styles.groupChoice, selectedGroupId === group.id && styles.groupChoiceSelected]}><View style={[styles.groupDot, { backgroundColor: group.color }]} /><Text style={[styles.groupChoiceText, selectedGroupId === group.id && styles.groupChoiceTextSelected]}>{group.name}</Text></Pressable>)}
+            {groups.map((group) => <Pressable key={group.id} onPress={() => setSelectedGroupId(group.id)} style={[styles.groupChoice, selectedGroupId === group.id && styles.groupChoiceSelected]}><Text style={[styles.groupChoiceText, selectedGroupId === group.id && styles.groupChoiceTextSelected]}>{group.name}</Text></Pressable>)}
           </ScrollView>
         </View>
 
         <View style={styles.toolbar}>
-          <SearchFilter query={query} onQueryChange={setQuery} scope={scope} onScopeChange={setScope} menuOpen={menuOpen} onMenuOpenChange={setMenuOpen} />
+          <SearchFilter query={query} onQueryChange={setQuery} scope={scope} onScopeChange={setScope} sort={sort} onSortChange={setSort} menuOpen={menuOpen} onMenuOpenChange={setMenuOpen} />
           <ActionButton label="Add listing" icon="plus" onPress={() => { setEditorKey((current) => current + 1); setEditorVisible(true); }} tone="dark" />
         </View>
 
@@ -141,7 +142,6 @@ const styles = StyleSheet.create({
   groupChoices: { flexDirection: 'row', gap: 7, paddingBottom: 4 },
   groupChoice: { minHeight: 37, flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 12, borderWidth: 1, borderColor: Palette.line, backgroundColor: Palette.paper, borderRadius: 5 },
   groupChoiceSelected: { backgroundColor: Palette.ink, borderColor: Palette.ink },
-  groupDot: { width: 8, height: 8, borderRadius: 4 },
   groupChoiceText: { color: Palette.muted, fontSize: 11, fontWeight: '700' },
   groupChoiceTextSelected: { color: Palette.white },
   headerAction: { flexShrink: 0 },
