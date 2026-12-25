@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Platform, useWindowDimensions } from 'react-native';
 
-const wideQuery = '(min-width: 860px)';
+const wideQuery = '(min-width: 700px)';
 
 export function useIsWideScreen() {
   const [wideOnWeb, setWideOnWeb] = useState(false);
@@ -19,5 +19,5 @@ export function useIsWideScreen() {
     };
   }, []);
 
-  return Platform.OS === 'web' ? wideOnWeb : width >= 860;
+  return Platform.OS === 'web' ? wideOnWeb : width >= 700;
 }

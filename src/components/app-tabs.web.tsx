@@ -152,7 +152,7 @@ const styles = StyleSheet.create({
   tabButtonSelected: { backgroundColor: Palette.greenSoft },
   // Zero-height anchor so the chevron overlays the Groups row without wrapping the tab trigger.
   chevronAnchor: { height: 0, marginBottom: -7, zIndex: 2 },
-  chevron: { position: 'absolute', right: 8, top: -34, width: 22, height: 22, alignItems: 'center', justifyContent: 'center', zIndex: 2 },
+  chevron: { position: 'absolute', right: 8, top: -40, width: 22, height: 22, alignItems: 'center', justifyContent: 'center', zIndex: 2 },
   groupItem: { minHeight: 36, marginLeft: 30, marginTop: -4, borderRadius: 6, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 8 },
   groupItemActive: { backgroundColor: Palette.greenSoft },
   groupText: { flexShrink: 1, flexGrow: 1, color: Palette.muted, fontSize: 12, fontWeight: '600' },
