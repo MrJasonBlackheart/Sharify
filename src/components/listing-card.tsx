@@ -14,7 +14,7 @@ const hasImagePlaceholder = (id: string) => id !== 'offer-soup' && [...id].reduc
 
 const offerLabel = { give: 'Giving away', lend: 'Lending', swap: 'Swap', service: 'Service / resource' } as const;
 
-export function ListingCard({ listing, onEdit, onComplete, onReactivate, onRespond, onViewMessage, onConnect, queuedPosition, readOnly = false, showOwnPoster = false, children }: {
+export function ListingCard({ listing, onEdit, onComplete, onReactivate, onRespond, onViewMessage, onConnect, queuedPosition, readOnly = false, showOwnPoster = false, isNew = false, children }: {
   listing: Listing;
   onEdit?: () => void;
   onComplete?: () => void;
@@ -25,6 +25,7 @@ export function ListingCard({ listing, onEdit, onComplete, onReactivate, onRespo
   queuedPosition?: number;
   readOnly?: boolean;
   showOwnPoster?: boolean;
+  isNew?: boolean;
   children?: ReactNode;
 }) {
   const { groups, now, conversations, startConversation } = useCommunity();
@@ -50,6 +51,7 @@ export function ListingCard({ listing, onEdit, onComplete, onReactivate, onRespo
           </View>
           {!!listing.expiresAt && status !== 'completed' && <Text style={styles.metaText}>{formatExpiry(listing.expiresAt, now)}</Text>}
           <StatusLabel status={status} />
+          {isNew && <View style={styles.newBadge}><Text style={styles.newBadgeText}>NEW</Text></View>}
         </View>
         <View style={styles.mainRow}>
           {listing.kind !== 'wish' && (listing.image
@@ -119,6 +121,8 @@ const styles = StyleSheet.create({
   textColumn: { flex: 1, minWidth: 0 },
   content: { minWidth: 0 },
   toplineWithImage: { marginBottom: 18 },
+  newBadge: { marginLeft: 'auto', backgroundColor: Palette.green, borderRadius: 999, paddingHorizontal: 7, paddingVertical: 2 },
+  newBadgeText: { color: Palette.white, fontSize: 8, fontWeight: '800', letterSpacing: 0.6 },
   topline: { flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 9 },
   kindLabel: { borderRadius: 999, paddingHorizontal: 7, paddingVertical: 4 },
   wishKind: { backgroundColor: Palette.coralSoft },

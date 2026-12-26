@@ -43,6 +43,7 @@ export default function ActivityScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [groupListings, query, scope, sort, selectedGroupId, listings]);
 
+  const newIds = newListingIds(selectedGroupId);
   const lastViewed = useRef<string | null>(null);
   useEffect(() => {
     if (selectedGroupId === 'all') {
@@ -119,6 +120,7 @@ export default function ActivityScreen() {
               listing={listing}
               readOnly
               showOwnPoster
+              isNew={newIds.has(listing.id)}
               onRespond={() => respond(listing)}
               queuedPosition={responsePositions[listing.id]}
               onViewMessage={() => viewMessage(listing.id)}
