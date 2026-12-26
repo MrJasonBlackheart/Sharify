@@ -287,10 +287,10 @@ export function CommunityProvider({ children }: PropsWithChildren) {
   const conversations = rawConversations.map((conversation) => ({ ...conversation, blocked: blockedPeople.includes(conversation.person) }));
   const [responsePositions, setResponsePositions] = useState<Record<string, number>>({});
   const [selectedGroupId, setSelectedGroupId] = useState('all');
-  // Listings already seen per group, seeded so only the first group starts with an unseen listing.
-  const [seenIds, setSeenIds] = useState<Record<string, string[]>>(() => Object.fromEntries(initialGroups.map((group, index) => {
+  // Listings already seen per group, seeded so only the Garden tomatoes listing (Maple Street) starts unseen.
+  const [seenIds, setSeenIds] = useState<Record<string, string[]>>(() => Object.fromEntries(initialGroups.map((group) => {
     const others = initialListings.filter((item) => !item.isMine && item.groupIds.includes(group.id));
-    return [group.id, others.slice(index === 0 ? 1 : 0).map((item) => item.id)];
+    return [group.id, others.filter((item) => !(group.id === 'maple' && item.id === 'offer-tomatoes')).map((item) => item.id)];
   })));
   const [visitNew, setVisitNew] = useState<Record<string, string[]>>({});
   const unseenIn = (groupId: string) => listings.filter((item) => !item.isMine && item.groupIds.includes(groupId) && !(seenIds[groupId] ?? []).includes(item.id)).map((item) => item.id);
